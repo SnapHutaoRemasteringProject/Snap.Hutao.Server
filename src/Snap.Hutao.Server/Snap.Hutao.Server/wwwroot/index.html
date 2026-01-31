@@ -61,6 +61,34 @@
         </div>
     </footer>
 
+    <script src="https://cdn.staticfile.org/bootstrap/5.2.3/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.staticfile.org/jquery/3.7.0/jquery.min.js"></script>
+    <script>
+        $('#openSourceDevLicenseButton').on('click', function (event) {
+            var userName = $('#userNameInput').val();
+            var projectUrl = $('#projectUrlInput').val();
+
+            if (userName == '' || projectUrl == '') {
+                return;
+            }
+
+            $('#openSourceDevLicenseButton').prop('disabled', true);
+            $.ajax({
+                url: '/Accession/ApplyOpenSourceLicense',
+                type: 'POST',
+                data: JSON.stringify({
+                    'UserName': userName,
+                    'ProjectUrl': projectUrl,
+                }),
+                dataType: 'json',
+                contentType: 'application/json',
+                success: function (resp) {
+                    alert(resp.message);
+                    $('#openSourceDevLicenseButton').prop('disabled', false);
+                }
+            });
+        })
+    </script>
 </body>
 
 </html>
