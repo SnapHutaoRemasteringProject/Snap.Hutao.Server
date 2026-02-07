@@ -73,7 +73,7 @@ public sealed class PassportService
         {
             await RecordFirstRegistrationAsync(newUser, passport.UserName).ConfigureAwait(false);
             await userManager.UpdateAsync(newUser).ConfigureAwait(false);
-            return new(true, "注册成功，首次注册获赠 3 天胡桃云权限", ServerKeys.ServerPassportRegisterSucceedFirstTime, tokenResponse);
+            return new(true, "注册成功，首次注册获赠 100 年胡桃云权限", ServerKeys.ServerPassportRegisterSucceedFirstTime, tokenResponse);
         }
 
         return new(true, "注册成功", ServerKeys.ServerPassportRegisterSucceed, tokenResponse);
