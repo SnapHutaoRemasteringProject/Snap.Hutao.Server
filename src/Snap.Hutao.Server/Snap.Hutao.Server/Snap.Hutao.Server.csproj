@@ -39,6 +39,7 @@
     </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="11.0.1" />
+	<PackageReference Include="Snap.LibGit2Sharp" Version="0.31.1-preview.0.4" />
   </ItemGroup>
 
   <ItemGroup>
