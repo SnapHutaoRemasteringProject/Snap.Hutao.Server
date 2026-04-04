@@ -508,7 +508,7 @@ public sealed class MailService : IGachaExportMailer
             Subject = options.Subject,
             From =
             {
-                new MailboxAddress("Homa", smtpOptions.DiagnosticEmailAddress),
+                new MailboxAddress("Homa", smtpOptions.EmailAddress),
             },
             To =
             {
