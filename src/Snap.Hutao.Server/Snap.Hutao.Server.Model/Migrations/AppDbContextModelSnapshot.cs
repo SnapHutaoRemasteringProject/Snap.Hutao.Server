@@ -366,6 +366,11 @@ namespace Snap.Hutao.Server.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("FriendlyName")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasAnnotation("Relational:JsonPropertyName", "friendly_name");
+
                     b.Property<string>("HttpsUrl")
                         .IsRequired()
                         .HasColumnType("longtext")
