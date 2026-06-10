@@ -423,6 +423,11 @@ namespace Snap.Hutao.Server.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<string>("PackageType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(500)
