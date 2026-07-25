@@ -306,6 +306,10 @@ namespace Snap.Hutao.Server.Model.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
 
+                    b.Property<string>("ChapterIcon")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
                     b.Property<uint>("CityId")
                         .HasColumnType("int unsigned");
 
@@ -327,6 +331,43 @@ namespace Snap.Hutao.Server.Model.Migrations
                     b.HasKey("Id", "Locale");
 
                     b.ToTable("metadata_chapters");
+                });
+
+            modelBuilder.Entity("Snap.Hutao.Server.Model.Metadata.MetadataCombine", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<uint>("Cost")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("EffectDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Materials")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<uint>("RecipeType")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<uint>("SubType")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("Type")
+                        .HasColumnType("int unsigned");
+
+                    b.HasKey("Id", "Locale");
+
+                    b.ToTable("metadata_combines");
                 });
 
             modelBuilder.Entity("Snap.Hutao.Server.Model.Metadata.MetadataDisplayItem", b =>
@@ -504,6 +545,64 @@ namespace Snap.Hutao.Server.Model.Migrations
                     b.HasKey("Id", "Locale");
 
                     b.ToTable("metadata_hyper_link_names");
+                });
+
+            modelBuilder.Entity("Snap.Hutao.Server.Model.Metadata.MetadataMainQuest", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<uint>("ActivityId")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("ChapterId")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<uint>("MainQuestTag")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("RecommendLevel")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<bool>("Repeatable")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("RewardList")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<uint>("Series")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("ShowType")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("SortWeight")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<uint>("TaskId")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<uint>("Type")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("UnlockDescription")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id", "Locale");
+
+                    b.ToTable("metadata_main_quests");
                 });
 
             modelBuilder.Entity("Snap.Hutao.Server.Model.Metadata.MetadataMaterial", b =>
