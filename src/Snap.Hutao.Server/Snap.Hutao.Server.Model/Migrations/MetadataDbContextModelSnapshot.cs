@@ -427,11 +427,9 @@ namespace Snap.Hutao.Server.Model.Migrations
                         .HasColumnType("int unsigned");
 
                     b.Property<string>("SourceTexts")
-                        .IsRequired()
                         .HasColumnType("json");
 
                     b.Property<string>("Types")
-                        .IsRequired()
                         .HasColumnType("json");
 
                     b.HasKey("Id", "Locale");
@@ -480,11 +478,9 @@ namespace Snap.Hutao.Server.Model.Migrations
                         .HasColumnType("varchar(128)");
 
                     b.Property<string>("Types")
-                        .IsRequired()
                         .HasColumnType("json");
 
                     b.Property<string>("Units")
-                        .IsRequired()
                         .HasColumnType("json");
 
                     b.HasKey("Id", "Locale");
