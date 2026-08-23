@@ -11,7 +11,6 @@ using Snap.Hutao.Server.Model.Github;
 using Snap.Hutao.Server.Model.Passport;
 using Snap.Hutao.Server.Option;
 using Snap.Hutao.Server.Service.Authorization;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.OAuth;
 using System.Data;
 
@@ -25,7 +24,6 @@ public class GithubService : IOAuthProvider
 
     private readonly GithubApiService githubApiService;
     private readonly PassportService passportService;
-    private readonly IServiceProvider serviceProvider;
     private readonly GithubOptions githubOptions;
     private readonly AppDbContext appDbContext;
     private readonly UserManager<HutaoUser> userManager;
@@ -34,7 +32,6 @@ public class GithubService : IOAuthProvider
     {
         githubApiService = serviceProvider.GetRequiredService<GithubApiService>();
         passportService = serviceProvider.GetRequiredService<PassportService>();
-        this.serviceProvider = serviceProvider;
         githubOptions = serviceProvider.GetRequiredService<AppOptions>().Github;
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         userManager = serviceProvider.GetRequiredService<UserManager<HutaoUser>>();
@@ -145,7 +142,6 @@ public class GithubService : IOAuthProvider
             Event = GithubWebhookEvent.WorkflowRun,
         };
 
-        await serviceProvider.GetRequiredService<DiscordService>().ReportGithubWebhookAsync(githubMessage);
     }
 
     public async ValueTask ProcessReleaseEventAsync(Release release)
@@ -170,7 +166,6 @@ public class GithubService : IOAuthProvider
             Event = GithubWebhookEvent.Release,
         };
 
-        await serviceProvider.GetRequiredService<DiscordService>().ReportGithubWebhookAsync(githubMessage);
     }
 
     private static OAuthBindIdentity CreateBinding(GithubUserResponse user, GithubAccessTokenResponse token)
