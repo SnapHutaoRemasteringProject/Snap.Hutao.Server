@@ -13,10 +13,6 @@ public sealed class AppOptions
 
     public string RSAPrivateKey { get; set; } = default!;
 
-    public string CdnEndpoint { get; set; } = default!;
-
-    public string CdnToken { get; set; } = default!;
-
     public byte[] OAuthStateEncryptKey { get; set; } = default!;
 
     public AfdianOptions Afdian { get; set; } = default!;
