@@ -42,7 +42,7 @@ Migrations are applied at startup only by the main `Snap.Hutao.Server` app (`Pro
 
 ### Solution layout
 
-- `Snap.Hutao.Server` — the main API host. Handles Passport (auth/registration/OAuth), GachaLog upload/statistics, Spiral Abyss (深渊) and Role Combat (剧演) statistics, Redeem codes, Distribution, Announcements, Afdian webhooks, GitHub webhooks, and telemetry/log upload. Also hosts Quartz background jobs and static pages (`wwwroot/redeem.html`).
+- `Snap.Hutao.Server` — the main API host. Handles Passport (auth/registration/OAuth), GachaLog upload/statistics, Spiral Abyss (深渊) and Role Combat (剧演) statistics, Redeem codes, Announcements, Afdian webhooks, GitHub webhooks, and telemetry/log upload. Also hosts Quartz background jobs and static pages (`wwwroot/redeem.html`).
 - `Snap.Hutao.Server.API` — a smaller public API host for client-facing services (patch/update mirror lookup, wallpapers).
 - `Snap.Hutao.Server.Metadata` — serves read-only game metadata (avatars, weapons, materials, quests, etc.) backed by `MetadataDbContext`; a Quartz `MetadataRefreshJob` repopulates it. Refresh is triggered by `GET /refresh` guarded by an `X-Metadata-Key` header.
 - `Snap.Hutao.Server.Model` — the data/domain layer. Contains EF Core entities, both `DbContext`s, all migrations, and the DTO/response models.

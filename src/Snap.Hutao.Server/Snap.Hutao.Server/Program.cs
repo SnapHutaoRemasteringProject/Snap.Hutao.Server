@@ -115,7 +115,6 @@ public static class Program
             .AddResponseCompression()
             .AddScoped<AccessionService>()
             .AddScoped<AnnouncementService>()
-            .AddScoped<DistributionService>()
             .AddScoped<GachaLogService>()
             .AddScoped<GachaWebExportService>()
             .AddScoped<GithubService>()
@@ -146,7 +145,6 @@ public static class Program
                 options.SwaggerDoc("RoleCombat", new() { Version = "1.0", Title = "剧演统计", Description = "幻想真境剧诗" });
                 options.SwaggerDoc("Passport", new() { Version = "1.0", Title = "胡桃账户", Description = "胡桃通行证" });
                 options.SwaggerDoc("GachaLog", new() { Version = "1.0", Title = "祈愿记录", Description = "账户祈愿记录管理" });
-                options.SwaggerDoc("Distribution", new() { Version = "1.0", Title = "分发管理", Description = "胡桃分发管理" });
                 options.SwaggerDoc("Services", new() { Version = "1.0", Title = "服务管理", Description = "维护专用管理接口，调用需要维护权限" });
                 options.SwaggerDoc("Redeem", new() { Version = "1.0", Title = "兑换码", Description = "兑换码相关接口" });
                 options.SwaggerDoc("OAuth", new() { Version = "1.0", Title = "OAuth", Description = "OAuth相关接口" });
@@ -184,7 +182,6 @@ public static class Program
             .AddTransient<RoleCombatService>()
             .AddTransient<RoleCombatStatisticsRefreshJob>()
             .AddTransient<SpiralAbyssRecordCleanJob>()
-            .AddTransient<ValidateCdnPermission>()
             .AddTransient<ValidateGachaLogPermission>()
             .AddTransient<MetadataRefreshJob>()
             .AddScoped<Snap.Hutao.Server.Service.Metadata.MetadataRefreshService>();
@@ -338,7 +335,6 @@ public static class Program
             option.SwaggerEndpoint("/swagger/RoleCombat/swagger.json", "剧演统计");
             option.SwaggerEndpoint("/swagger/Passport/swagger.json", "胡桃账户");
             option.SwaggerEndpoint("/swagger/GachaLog/swagger.json", "祈愿记录");
-            option.SwaggerEndpoint("/swagger/Distribution/swagger.json", "分发管理");
             option.SwaggerEndpoint("/swagger/Redeem/swagger.json", "兑换码");
             option.SwaggerEndpoint("/swagger/OAuth/swagger.json", "OAuth");
             option.SwaggerEndpoint("/swagger/Services/swagger.json", "服务管理");

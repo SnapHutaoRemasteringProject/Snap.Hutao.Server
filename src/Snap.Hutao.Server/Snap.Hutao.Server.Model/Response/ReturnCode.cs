@@ -67,6 +67,5 @@ public enum ReturnCode
     RefreshTokenDbException = 554001,
     LicenseApprovalFailed = 555001,
     CdnExtendDbException = 557001,
-    CdnDispatcherException = 557002,
     RedeemCodeDbException = 558001,
 }
