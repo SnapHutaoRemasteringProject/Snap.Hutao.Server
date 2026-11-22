@@ -40,6 +40,11 @@ public static class AppOptionsExtension
         return $"{GetParentDirectory(options.GetZipBaseUrl())}/low_zip";
     }
 
+    public static string GetMetadataBaseUrl(this AppOptions options)
+    {
+        return GetRequiredBaseUrl(options.StaticMetadataBaseUrl, nameof(AppOptions.StaticMetadataBaseUrl));
+    }
+
     public static string GetStaticSizeUrl(this AppOptions options)
     {
         if (!string.IsNullOrWhiteSpace(options.StaticSizeUrl))
