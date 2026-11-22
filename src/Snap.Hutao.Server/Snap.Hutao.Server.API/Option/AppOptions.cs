@@ -20,4 +20,6 @@ public sealed class AppOptions
     public string StaticLowZipBaseUrl { get; set; } = default!;
 
     public string StaticSizeUrl { get; set; } = default!;
+
+    public string StaticMetadataBaseUrl { get; set; } = default!;
 }

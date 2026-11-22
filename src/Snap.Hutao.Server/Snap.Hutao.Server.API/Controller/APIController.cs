@@ -119,6 +119,41 @@ public class APIController : ControllerBase
         return RedirectStatic(baseUrl, fileName);
     }
 
+    [HttpGet("static/metadata/GenshinMetadata.{lang}.hutaobin")]
+    [SwaggerOperation(
+        Summary = "Redirects to a localized Genshin metadata bundle",
+        Description = """
+            Redirects to the static metadata host with a 302 response.
+
+            Request fields:
+            - lang: the locale name of the bundle, for example CHS or EN.
+
+            Caller notes:
+            - The value of lang must match the published file name exactly.
+            - The bundle itself is served by the static host; only the redirect is produced here.
+            """)]
+    public IActionResult GetGenshinMetadata(string lang)
+    {
+        string fileName = $"GenshinMetadata.{Uri.EscapeDataString(lang)}.hutaobin";
+        return RedirectMetadata(fileName);
+    }
+
+    [HttpGet("static/metadata/GenshinMetadata.hutaobin")]
+    [SwaggerOperation(
+        Summary = "Redirects to the combined Genshin metadata bundle",
+        Description = """
+            Redirects to the static metadata host with a 302 response.
+
+            Caller notes:
+            - This bundle contains every locale and is much larger than a localized bundle,
+              so a normal client start should use a localized bundle instead.
+            - This path has no lang segment and is routed separately from the localized route.
+            """)]
+    public IActionResult GetGenshinMetadataBundle()
+    {
+        return RedirectMetadata("GenshinMetadata.hutaobin");
+    }
+
     [HttpGet("static/size")]
     [SwaggerOperation(
         Summary = "Returns the download size of the static resource archives",
@@ -283,5 +318,10 @@ public class APIController : ControllerBase
         // one variant for every caller.
         Response.Headers["Vary"] = QualityHeader;
         return Redirect($"{baseUrl}/{string.Join('/', segments)}");
+    }
+
+    private IActionResult RedirectMetadata(string fileName)
+    {
+        return Redirect($"{appOptions.GetMetadataBaseUrl()}/{fileName}");
     }
 }
