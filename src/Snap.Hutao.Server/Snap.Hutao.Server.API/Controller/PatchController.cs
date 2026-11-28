@@ -24,28 +24,32 @@ public class PatchController : ControllerBase
     }
 
     [HttpGet("hutao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, VaryByHeader = "User-Agent")]
     [SwaggerOperation(
         Summary = "Returns the information of the latest Hutao package",
         Description = """
             Returns the download information of the latest active Hutao package.
 
             Query fields:
-            - type: optional; pass installer to receive the Installer package. Any other value
-              or an omitted value returns the MSIX package.
+            - type: pass installer for the EXE installer, or msix for the MSIX package.
+              When omitted, Snap.Hutao.Remastered.Deployment receives the EXE installer.
+              Other callers and unrecognized values receive the MSIX package.
 
             Response data fields:
             - version: the package version, for example 1.17.1.0.
             - validation: the package hash the client uses to validate the downloaded file.
             - cache_time: the UTC time the package was published, formatted as
               yyyy-MM-ddTHH:mm:ss.ffffff.
-            - file_name: the file name taken from the first download URL, for example
+            - file_name: the file name taken from the preferred mirror URL, for example
               Snap.Hutao.1.17.1.msix.
             - mirrors: the download mirrors, each with url, mirror_name and mirror_type.
             - urls: all download URLs of the package, in mirror order.
             - sha256: the SHA-256 hash of the package; it always equals validation.
 
             Caller notes:
-            - mirror_type is lower case: direct, archive or browser.
+            - retcode and code report the same result.
+            - mirror_type is lower case (direct, archive or browser) for general callers.
+              The Snap.Hutao.Remastered.Deployment user agent receives Direct for legacy compatibility.
             - cache_time is the publish time of the package, not the time of this request, so
               it is safe to reuse the payload until a newer version is announced.
             - When no active package of the requested type is registered, retcode is non-zero,
@@ -53,9 +57,11 @@ public class PatchController : ControllerBase
             """)]
     public async Task<IActionResult> GetPatchInfo([FromQuery] string? type = null)
     {
+        bool legacyDeployment = string.Equals(Request.Headers.UserAgent.ToString(), "Snap.Hutao.Remastered.Deployment", StringComparison.OrdinalIgnoreCase);
         string packageType = type?.ToLowerInvariant() switch
         {
             "installer" => "Installer",
+            null when legacyDeployment => "Installer",
             _ => "MSIX",
         };
 
@@ -66,7 +72,7 @@ public class PatchController : ControllerBase
 
         if (!packageInfos.Any())
         {
-            return SimpleResponse<Model.Update.HutaoPackageInformation>.Fail(ReturnCode.InvalidRequestBody, "No package information found");
+            return Response<Model.Update.HutaoPackageInformation>.Fail(ReturnCode.InvalidRequestBody, "No package information found");
         }
 
         var groupedByVersion = packageInfos
@@ -76,12 +82,14 @@ public class PatchController : ControllerBase
 
         if (groupedByVersion == null)
         {
-            return SimpleResponse<Model.Update.HutaoPackageInformation>.Fail(ReturnCode.InvalidRequestBody, "No valid package information found");
+            return Response<Model.Update.HutaoPackageInformation>.Fail(ReturnCode.InvalidRequestBody, "No valid package information found");
         }
 
         var versionRecords = groupedByVersion.ToList();
 
-        var primaryRecord = versionRecords.First();
+        var primaryRecord = versionRecords.FirstOrDefault(record => string.Equals(record.MirrorType, "direct", StringComparison.OrdinalIgnoreCase))
+            ?? versionRecords.FirstOrDefault(record => string.Equals(record.MirrorType, "archive", StringComparison.OrdinalIgnoreCase))
+            ?? versionRecords.First();
 
         var validation = primaryRecord.Validation;
 
@@ -90,7 +98,13 @@ public class PatchController : ControllerBase
             .ToString(CacheTimeFormat, CultureInfo.InvariantCulture);
 
         var mirrors = versionRecords
-            .Select(record => new HutaoPackageMirror(record.Url, record.MirrorName, record.MirrorType.ToLowerInvariant()))
+            .Where(record => string.Equals(record.MirrorType, "browser", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(record.Validation, validation, StringComparison.OrdinalIgnoreCase))
+            .Select(record =>
+            {
+                string mirrorType = record.MirrorType.ToLowerInvariant();
+                return new HutaoPackageMirror(record.Url, record.MirrorName, legacyDeployment && mirrorType == "direct" ? "Direct" : mirrorType);
+            })
             .ToList();
 
         var result = new Model.Update.HutaoPackageInformation
@@ -100,11 +114,11 @@ public class PatchController : ControllerBase
             CacheTime = cacheTime,
             FileName = GetFileName(primaryRecord.Url),
             Mirrors = mirrors,
-            Urls = versionRecords.Select(record => record.Url).ToList(),
+            Urls = mirrors.Select(mirror => mirror.Url).ToList(),
             Sha256 = validation,
         };
 
-        return SimpleResponse<Model.Update.HutaoPackageInformation>.Success(SuccessMessage, result);
+        return Response<Model.Update.HutaoPackageInformation>.Success(SuccessMessage, result);
     }
 
     private static string GetFileName(string? url)
