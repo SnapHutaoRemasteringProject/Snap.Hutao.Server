@@ -11,7 +11,7 @@ namespace Snap.Hutao.Server.Job;
 
 public sealed class RoleCombatRecordCleanJob : IJob
 {
-    private readonly DiscordService discordService;
+    // private readonly DiscordService discordService;
     private readonly AppDbContext appDbContext;
     private readonly IMemoryCache memoryCache;
 
@@ -19,7 +19,8 @@ public sealed class RoleCombatRecordCleanJob : IJob
     {
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
-        discordService = serviceProvider.GetRequiredService<DiscordService>();
+
+        // discordService = serviceProvider.GetRequiredService<DiscordService>();
     }
 
     /// <inheritdoc/>
@@ -37,7 +38,8 @@ public sealed class RoleCombatRecordCleanJob : IJob
                 int deletedRecordsCount = await appDbContext.RoleCombatRecords.ExecuteDeleteAsync().ConfigureAwait(false);
 
                 RoleCombatRecordCleanResult result = new(deletedRecordsCount);
-                await discordService.ReportRoleCombatCleanResultAsync(result).ConfigureAwait(false);
+
+                // await discordService.ReportRoleCombatCleanResultAsync(result).ConfigureAwait(false);
             }
             finally
             {
