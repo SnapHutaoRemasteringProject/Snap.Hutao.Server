@@ -535,51 +535,8 @@ public sealed class MetadataRefreshService
                 From = DateTime.Parse(e.From),
                 To = DateTime.Parse(e.To),
                 Type = (GachaConfigType)e.Type,
+                UpOrangeList = e.UpOrangeList.ValueKind == JsonValueKind.Array ? e.UpOrangeList.GetRawText() : "[]",
             }).ToList();
-
-            // Fill UpOrangeList/UpPurpleList for each event
-            for (int i = 0; i < events.Count; i++)
-            {
-                var e = events[i];
-                var entity = entities[i];
-                var orangeIds = e.UpOrangeList.Deserialize<uint[]>() ?? [];
-                var purpleIds = e.UpPurpleList.Deserialize<uint[]>() ?? [];
-
-                for (int j = 0; j < Math.Min(orangeIds.Length, 16); j++)
-                {
-                    switch (j)
-                    {
-                        case 0: entity.UpOrangeItem1 = orangeIds[j]; break;
-                        case 1: entity.UpOrangeItem2 = orangeIds[j]; break;
-                        case 2: entity.UpOrangeItem3 = orangeIds[j]; break;
-                        case 3: entity.UpOrangeItem4 = orangeIds[j]; break;
-                        case 4: entity.UpOrangeItem5 = orangeIds[j]; break;
-                        case 5: entity.UpOrangeItem6 = orangeIds[j]; break;
-                        case 6: entity.UpOrangeItem7 = orangeIds[j]; break;
-                        case 7: entity.UpOrangeItem8 = orangeIds[j]; break;
-                        case 8: entity.UpOrangeItem9 = orangeIds[j]; break;
-                        case 9: entity.UpOrangeItem10 = orangeIds[j]; break;
-                        case 10: entity.UpOrangeItem11 = orangeIds[j]; break;
-                        case 11: entity.UpOrangeItem12 = orangeIds[j]; break;
-                        case 12: entity.UpOrangeItem13 = orangeIds[j]; break;
-                        case 13: entity.UpOrangeItem14 = orangeIds[j]; break;
-                        case 14: entity.UpOrangeItem15 = orangeIds[j]; break;
-                        case 15: entity.UpOrangeItem16 = orangeIds[j]; break;
-                    }
-                }
-
-                for (int j = 0; j < Math.Min(purpleIds.Length, 5); j++)
-                {
-                    switch (j)
-                    {
-                        case 0: entity.UpPurpleItem1 = purpleIds[j]; break;
-                        case 1: entity.UpPurpleItem2 = purpleIds[j]; break;
-                        case 2: entity.UpPurpleItem3 = purpleIds[j]; break;
-                        case 3: entity.UpPurpleItem4 = purpleIds[j]; break;
-                        case 4: entity.UpPurpleItem5 = purpleIds[j]; break;
-                    }
-                }
-            }
 
             await using var transaction = await metadataDbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             try

@@ -26,14 +26,14 @@ public class FufuUidBanRefreshJob : IJob
         httpClient.Timeout = TimeSpan.FromSeconds(30);
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         FufuOptions fufuOptions = appOptions.Fufu;
 
-        HttpRequestMessage request = new(HttpMethod.Get, fufuOptions.UidBanQueryUri);
-        HttpResponseMessage response = await httpClient.SendAsync(request);
+        using HttpRequestMessage request = new(HttpMethod.Get, fufuOptions.UidBanQueryUri);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
-        FufuUidBanQuery result = JsonSerializer.Deserialize<FufuUidBanQuery>(await response.Content.ReadAsStringAsync())!;
+        FufuUidBanQuery result = JsonSerializer.Deserialize<FufuUidBanQuery>(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false))!;
 
         int addedCount = 0;
         foreach (FufuUidBanItem ban in result.BannedList)
@@ -62,11 +62,11 @@ public class FufuUidBanRefreshJob : IJob
                     Reason = ban.Reason,
                 };
 
-                request = new(HttpMethod.Post, fufuOptions.UidBanAddUri);
-                request.Headers.Add("x-api-token", $"{fufuOptions.ApiToken}");
-                request.Content = new StringContent(JsonSerializer.Serialize(item), Encoding.UTF8, "application/json");
+                using HttpRequestMessage addRequest = new(HttpMethod.Post, fufuOptions.UidBanAddUri);
+                addRequest.Headers.Add("x-api-token", $"{fufuOptions.ApiToken}");
+                addRequest.Content = new StringContent(JsonSerializer.Serialize(item), Encoding.UTF8, "application/json");
 
-                await httpClient.SendAsync(request);
+                using HttpResponseMessage addResponse = await httpClient.SendAsync(addRequest, cancellationToken).ConfigureAwait(false);
 
                 logger.LogInformation("Synced local ban to remote: Uid={Uid}, Reason={Reason}", ban.Uid, ban.Reason);
                 syncedCount++;
@@ -76,6 +76,6 @@ public class FufuUidBanRefreshJob : IJob
         logger.LogInformation("FufuUidBan refresh completed: {Added} added from remote, {Synced} synced to remote, {Total} total local bans",
             addedCount, syncedCount, result.BannedList.Length);
 
-        appDbContext.SaveChanges();
+        await appDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

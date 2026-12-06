@@ -8,4 +8,5 @@ public enum ApplicationProcessResult
     Ok,
     UsetNotExists,
     AlreadyApplied,
+    TurnstileVerificationFailed,
 }

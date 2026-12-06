@@ -36,4 +36,15 @@ public sealed class AppOptions
     public SmtpOptions Smtp { get; set; } = default!;
 
     public GithubOptions Github { get; set; } = default!;
+
+    public TurnstileOptions GetTurnstileOptions()
+    {
+        // Existing deployments can keep their export widget keys until migrating to App:Turnstile.
+        return Turnstile.HasConfiguration ? Turnstile : new()
+        {
+            SiteKey = GachaWebExport.SiteKey,
+            SecretKey = GachaWebExport.SecretKey,
+            AllowedHostnames = GachaWebExport.AllowedHostnames,
+        };
+    }
 }

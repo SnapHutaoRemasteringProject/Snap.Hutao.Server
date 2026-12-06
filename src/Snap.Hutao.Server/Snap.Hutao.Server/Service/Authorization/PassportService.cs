@@ -347,7 +347,7 @@ public sealed class PassportService
     private async Task RecordFirstRegistrationAsync(HutaoUser user, string userName)
     {
         await appDbContext.RegistrationRecords.AddAndSaveAsync(new() { UserName = userName }).ConfigureAwait(false);
-        long expiresAt = DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds();
+        long expiresAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + (long)TimeSpan.FromDays(365.25 * 100).TotalSeconds;
         user.CdnExpireAt = expiresAt;
         user.GachaLogExpireAt = expiresAt;
     }

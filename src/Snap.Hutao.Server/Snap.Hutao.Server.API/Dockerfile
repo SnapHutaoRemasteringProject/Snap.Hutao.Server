@@ -1,11 +1,11 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
 EXPOSE 80
 EXPOSE 443
 
 ENV TZ="Asia/Shanghai"
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY ["Snap.Hutao.Server.API/Snap.Hutao.Server.API.csproj", "Snap.Hutao.Server.API/"]
 RUN dotnet restore "Snap.Hutao.Server.API/Snap.Hutao.Server.API.csproj"

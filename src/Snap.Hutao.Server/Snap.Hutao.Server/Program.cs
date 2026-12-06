@@ -4,7 +4,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.OpenApi;
-using Microsoft.OpenApi.Models;
 using Quartz;
 using Quartz.AspNetCore;
 using Sentry;
@@ -20,7 +19,6 @@ using Snap.Hutao.Server.Service.Announcement;
 using Snap.Hutao.Server.Service.Authorization;
 using Snap.Hutao.Server.Service.ClientUserAgent;
 using Snap.Hutao.Server.Service.Discord;
-using Snap.Hutao.Server.Service.Distribution;
 using Snap.Hutao.Server.Service.Expire;
 using Snap.Hutao.Server.Service.GachaLog;
 using Snap.Hutao.Server.Service.GachaLog.Statistics;
@@ -183,8 +181,6 @@ public static class Program
             .AddTransient<RoleCombatStatisticsRefreshJob>()
             .AddTransient<SpiralAbyssRecordCleanJob>()
             .AddTransient<ValidateGachaLogPermission>()
-            .AddTransient<MetadataRefreshJob>()
-            .AddScoped<Snap.Hutao.Server.Service.Metadata.MetadataRefreshService>();
             .AddTransient<WebExportFilter>()
             .AddTransient<ValidateMaintainPermission>();
 

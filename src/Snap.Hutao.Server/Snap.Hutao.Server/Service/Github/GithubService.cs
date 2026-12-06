@@ -141,7 +141,6 @@ public class GithubService : IOAuthProvider
                 """,
             Event = GithubWebhookEvent.WorkflowRun,
         };
-
     }
 
     public async ValueTask ProcessReleaseEventAsync(Release release)
@@ -165,7 +164,6 @@ public class GithubService : IOAuthProvider
                 """,
             Event = GithubWebhookEvent.Release,
         };
-
     }
 
     private static OAuthBindIdentity CreateBinding(GithubUserResponse user, GithubAccessTokenResponse token)

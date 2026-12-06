@@ -1,4 +1,4 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
 using Snap.Hutao.Server.Controller.Filter;
@@ -79,7 +79,6 @@ public class GachaLogController : ControllerBase
     }
 
     [Authorize]
-    [ServiceFilter(typeof(ValidateGachaLogPermission))]
     [HttpGet("Entries")]
     [SwaggerOperation(Summary = "列出当前账号的祈愿备份", Description = "使用胡桃通行证 Bearer 凭证。返回当前账号仍保存祈愿记录的 UID 和条数，支持祈愿云服务已到期的账号。")]
     public async Task<IActionResult> GetGachaEntriesAsync()

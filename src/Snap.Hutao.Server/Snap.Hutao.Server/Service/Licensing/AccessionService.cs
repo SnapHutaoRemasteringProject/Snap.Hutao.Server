@@ -7,18 +7,21 @@ using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity;
 using Snap.Hutao.Server.Model.Entity.Passport;
 using Snap.Hutao.Server.Model.OpenSource;
+using Snap.Hutao.Server.Service.Turnstile;
 
 namespace Snap.Hutao.Server.Service.Licensing;
 
 // Scoped
 public sealed class AccessionService
 {
+    private readonly TurnstileService turnstile;
     private readonly UserManager<HutaoUser> userManager;
     private readonly AppDbContext appDbContext;
     private readonly MailService mailService;
 
     public AccessionService(IServiceProvider serviceProvider)
     {
+        turnstile = serviceProvider.GetRequiredService<TurnstileService>();
         userManager = serviceProvider.GetRequiredService<UserManager<HutaoUser>>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         mailService = serviceProvider.GetRequiredService<MailService>();
@@ -26,6 +29,11 @@ public sealed class AccessionService
 
     public async ValueTask<ApplicationProcessResult> ProcessApplicationAsync(LicenseApplication info, CancellationToken cancellationToken = default)
     {
+        if (!await turnstile.VerifyAsync(info.Token, TurnstileService.LicenseApplicationAction, cancellationToken).ConfigureAwait(false))
+        {
+            return ApplicationProcessResult.TurnstileVerificationFailed;
+        }
+
         if (await userManager.FindByNameAsync(info.UserName).ConfigureAwait(false) is not HutaoUser user)
         {
             return ApplicationProcessResult.UsetNotExists;

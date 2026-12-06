@@ -24,6 +24,22 @@ namespace Snap.Hutao.Server.Tests;
 
 public sealed class GithubOAuthMigrationTests
 {
+    [Fact]
+    public void SharedModelDiscoversClientPolicyAndGithubMigrations()
+    {
+        DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql("Server=localhost;Database=hutao_migration_metadata_only", new MySqlServerVersion(new Version(8, 4, 0)))
+            .Options;
+        using AppDbContext db = new(options);
+        string[] migrations = db.Database.GetMigrations().ToArray();
+
+        Assert.Contains("20261205184242_AddClientUserAgentPolicy", migrations);
+        Assert.Contains("20261206045204_ConfigureClientUserAgentEndpoints", migrations);
+        Assert.Contains("20261206055600_EnsureUniqueOAuthProviderIdentity", migrations);
+        Assert.Contains("20261206061000_EnsureSingleOAuthBindingPerPassport", migrations);
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [ExportIntegrationFact("HUTAO_EXPORT_TEST_MYSQL")]
     public async Task MigrationPreservesBindingsAndCanResumeAfterMySqlCommitsDdl()
     {
