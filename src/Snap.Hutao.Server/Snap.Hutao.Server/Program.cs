@@ -24,6 +24,7 @@ using Snap.Hutao.Server.Service.Github;
 using Snap.Hutao.Server.Service.Legacy;
 using Snap.Hutao.Server.Service.Legacy.PizzaHelper;
 using Snap.Hutao.Server.Service.Licensing;
+using Snap.Hutao.Server.Service.Metadata;
 using Snap.Hutao.Server.Service.OAuth;
 using Snap.Hutao.Server.Service.Ranking;
 using Snap.Hutao.Server.Service.Redeem;
@@ -101,6 +102,7 @@ public static class Program
                 config.ScheduleJob<RoleCombatStatisticsRefreshJob>(t => t.StartNow().WithCronSchedule("0 10 */1 * * ?"));
                 config.ScheduleJob<RoleCombatRecordCleanJob>(t => t.StartNow().WithCronSchedule("0 0 4 1 * ?"));
                 config.ScheduleJob<FufuUidBanRefreshJob>(t => t.StartNow().WithCronSchedule("0 30 */1 * * ?"));
+                config.ScheduleJob<MetadataRefreshJob>(t => t.WithCronSchedule("0 0 4 * * ?"));
             })
             .AddQuartzServer(options => options.WaitForJobsToComplete = true)
             .AddResponseCompression()
@@ -108,6 +110,7 @@ public static class Program
             .AddScoped<AnnouncementService>()
             .AddScoped<GachaLogService>()
             .AddScoped<GithubService>()
+            .AddScoped<MetadataRefreshService>()
             .AddKeyedScoped<IOAuthProvider, GithubService>(OAuthProviderKind.Github)
             .AddScoped<PassportService>()
             .AddScoped<PassportVerificationService>()
@@ -168,6 +171,7 @@ public static class Program
             .AddTransient<GachaLogStatisticsService>()
             .AddTransient<GithubApiService>()
             .AddTransient<LegacyStatisticsRefreshJob>()
+            .AddTransient<MetadataRefreshJob>()
             .AddTransient<StatisticsService>()
             .AddTransient<RoleCombatRecordCleanJob>()
             .AddTransient<RoleCombatService>()
