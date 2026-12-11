@@ -26,7 +26,7 @@ public class FufuUidBanRefreshJob : IJob
         httpClient.Timeout = TimeSpan.FromSeconds(30);
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         FufuOptions fufuOptions = appOptions.Fufu;
 

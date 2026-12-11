@@ -1,11 +1,12 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
 namespace Snap.Hutao.Server.Service.Licensing;
 
-public enum ApplicationProcessResult
+internal enum ApplicationProcessResult
 {
-    Ok,
-    UsetNotExists,
-    AlreadyApplied,
+    Success,
+    AccountMissing,
+    AlreadyLicensed,
+    Pending,
 }

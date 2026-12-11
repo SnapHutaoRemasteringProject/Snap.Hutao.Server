@@ -1,14 +1,18 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
+using Disqord;
+using Disqord.Bot.Hosting;
+using Disqord.Gateway;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Quartz;
 using Quartz.AspNetCore;
-using Quartz.Simpl;
 using Sentry;
+using Snap.Hutao.Server.Controller;
 using Snap.Hutao.Server.Controller.Filter;
 using Snap.Hutao.Server.Core;
+using Snap.Hutao.Server.Discord;
 using Snap.Hutao.Server.Job;
 using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity.Passport;
@@ -18,9 +22,13 @@ using Snap.Hutao.Server.Service;
 using Snap.Hutao.Server.Service.Afdian;
 using Snap.Hutao.Server.Service.Announcement;
 using Snap.Hutao.Server.Service.Authorization;
+using Snap.Hutao.Server.Service.ClientUserAgent;
+using Snap.Hutao.Server.Service.DesktopAuth;
+using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.Expire;
 using Snap.Hutao.Server.Service.GachaLog;
 using Snap.Hutao.Server.Service.GachaLog.Statistics;
+using Snap.Hutao.Server.Service.GachaLog.WebExport;
 using Snap.Hutao.Server.Service.Github;
 using Snap.Hutao.Server.Service.Legacy;
 using Snap.Hutao.Server.Service.Legacy.PizzaHelper;
@@ -32,6 +40,8 @@ using Snap.Hutao.Server.Service.Redeem;
 using Snap.Hutao.Server.Service.RoleCombat;
 using Snap.Hutao.Server.Service.Sentry;
 using Snap.Hutao.Server.Service.Telemetry;
+using Snap.Hutao.Server.Service.Turnstile;
+using Snap.Hutao.Server.Service.WebPortal;
 using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace Snap.Hutao.Server;
@@ -43,12 +53,19 @@ public static class Program
         DotEnvConfiguration.Load();
         WebApplicationBuilder appBuilder = WebApplication.CreateBuilder(args);
 
+        // Request-start diagnostics include the GitHub OAuth callback query string.
+        appBuilder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+
         appBuilder.WebHost.UseSentry(options =>
         {
             options.Release = $"{DateTimeOffset.Now:yyyy.M.d.Hm}";
             options.Dsn = "https://5d74a5f90604c9980ece1cc91ce0dd2c@o4510769861820416.ingest.us.sentry.io/4510769863589888";
             options.TracesSampleRate = 1D;
             options.SendDefaultPii = true;
+
+            // Export, verification and administrator credentials must never enter error or trace payloads.
+            options.SetBeforeSend(ExportTelemetry.FilterEvent);
+            options.SetBeforeSendTransaction(ExportTelemetry.FilterTransaction);
         });
 
         appBuilder.Services.AddSentryTunneling();
@@ -61,24 +78,17 @@ public static class Program
         services
             .AddAuthorization()
             .AddCors(options => options.AddDefaultPolicy(builder => builder.AllowAnyMethod().AllowAnyHeader().AllowAnyOrigin()))
-            .AddDbContextPool<AppDbContext>((serviceProvider, options) =>
+            .AddDbContextPool<AppDbContext>(options =>
             {
                 string connectionString = appBuilder.Configuration.GetConnectionString("PrimaryMysql8")!;
-                serviceProvider
-                    .GetRequiredService<ILogger<AppDbContext>>()
-                    .LogInformation("AppDbContext Using connection string: [{Constr}]", connectionString);
 
                 options
                     .UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
-                    .ConfigureWarnings(c => c.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)))
-                    .EnableSensitiveDataLogging();
+                    .ConfigureWarnings(c => c.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
             })
-            .AddDbContextPool<MetadataDbContext>((serviceProvider, options) =>
+            .AddDbContextPool<MetadataDbContext>(options =>
             {
                 string connectionString = appBuilder.Configuration.GetConnectionString("MetadataMysql8")!;
-                serviceProvider
-                    .GetRequiredService<ILogger<MetadataDbContext>>()
-                    .LogInformation("MetadataDbContext Using connection string: [{Constr}]", connectionString);
 
                 options
                     .UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
@@ -97,25 +107,27 @@ public static class Program
             })
             .AddQuartz(config =>
             {
-                config.UseJobFactory<MicrosoftDependencyInjectionJobFactory>();
                 config.ScheduleJob<GachaLogStatisticsRefreshJob>(t => t.StartNow().WithCronSchedule("0 30 */1 * * ?"));
+                config.ScheduleJob<DesktopAuthorizationCleanupJob>(t => t.WithCronSchedule("0 25 3 * * ?"));
                 config.ScheduleJob<LegacyStatisticsRefreshJob>(t => t.StartNow().WithCronSchedule("0 5 */1 * * ?"));
                 config.ScheduleJob<SpiralAbyssRecordCleanJob>(t => t.StartNow().WithCronSchedule("0 0 4 16 * ?"));
                 config.ScheduleJob<RoleCombatStatisticsRefreshJob>(t => t.StartNow().WithCronSchedule("0 10 */1 * * ?"));
                 config.ScheduleJob<RoleCombatRecordCleanJob>(t => t.StartNow().WithCronSchedule("0 0 4 1 * ?"));
-                config.ScheduleJob<FufuUidBanRefreshJob>(t => t.StartNow().WithCronSchedule("0 30 */1 * * ?"));
                 config.ScheduleJob<MetadataRefreshJob>(t => t.WithCronSchedule("0 0 4 * * ?"));
+                config.ScheduleJob<FufuUidBanRefreshJob>(t => t.StartNow().WithCronSchedule("0 30 */1 * * ?"));
             })
-            .AddQuartzServer(options => options.WaitForJobsToComplete = true)
+            .AddQuartzHostedService(options => options.WaitForJobsToComplete = true)
             .AddResponseCompression()
             .AddScoped<AccessionService>()
             .AddScoped<AnnouncementService>()
             .AddScoped<GachaLogService>()
+            .AddScoped<GachaWebExportService>()
             .AddScoped<GithubService>()
-            .AddScoped<MetadataRefreshService>()
             .AddKeyedScoped<IOAuthProvider, GithubService>(OAuthProviderKind.Github)
+            .AddScoped<MetadataRefreshService>()
             .AddScoped<PassportService>()
             .AddScoped<PassportVerificationService>()
+            .AddScoped<IPassportRegistrationVerification, PassportVerificationService>()
             .AddScoped<PizzaHelperRecordService>()
             .AddScoped<RecordService>()
             .AddScoped<SpiralAbyssStatisticsService>()
@@ -123,70 +135,86 @@ public static class Program
             .AddScoped<RedeemService>()
             .AddSingleton<AfdianWebhookService>()
             .AddSingleton<CdnExpireService>()
-
-            // .AddSingleton<DiscordService>()
+            .AddSingleton<DiscordService>()
             .AddSingleton<GachaLogExpireService>()
             .AddSingleton<IAuthorizationMiddlewareResultHandler, ResponseAuthorizationMiddlewareResultHandler>()
             .AddSingleton<IRankService, RankService>()
             .AddSingleton<MailService>()
+            .AddSingleton<IAccountRecoveryMailer>(provider => provider.GetRequiredService<MailService>())
+            .AddSingleton<IGachaExportMailer>(provider => provider.GetRequiredService<MailService>())
+            .AddSingleton<IExportVerificationStore, RedisExportVerificationStore>()
             .AddSingleton<ISentryUserFactory, SentryUserFactory>()
             .AddSingleton(appOptions)
             .AddSwaggerGen(options =>
             {
                 options.SwaggerDoc("SpiralAbyss", new() { Version = "1.0", Title = "深渊统计", Description = "深渊统计数据" });
                 options.SwaggerDoc("RoleCombat", new() { Version = "1.0", Title = "剧演统计", Description = "幻想真境剧诗" });
-                options.SwaggerDoc("Passport", new() { Version = "1.0", Title = "胡桃账户", Description = "胡桃通行证" });
+                options.SwaggerDoc("Passport", new() { Version = "1.0", Title = "胡桃通行证", Description = "胡桃通行证" });
+                options.SwaggerDoc("DesktopAuthorization", new() { Version = "1.0", Title = "第三方桌面授权", Description = "网页登录、令牌续期和已授权的祈愿接口" });
                 options.SwaggerDoc("GachaLog", new() { Version = "1.0", Title = "祈愿记录", Description = "账户祈愿记录管理" });
                 options.SwaggerDoc("Services", new() { Version = "1.0", Title = "服务管理", Description = "维护专用管理接口，调用需要维护权限" });
                 options.SwaggerDoc("Redeem", new() { Version = "1.0", Title = "兑换码", Description = "兑换码相关接口" });
                 options.SwaggerDoc("OAuth", new() { Version = "1.0", Title = "OAuth", Description = "OAuth相关接口" });
+                options.SwaggerDoc("ClientUserAgentAdmin", new() { Version = "1.0", Title = "UA 管理", Description = "维护者会话专用的桌面客户端允许名单管理接口" });
 
                 // 添加JWT Bearer认证支持
                 options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
-                    Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+                    Description = "Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
                     Name = "Authorization",
                     In = ParameterLocation.Header,
                     Type = SecuritySchemeType.ApiKey,
                     Scheme = "Bearer",
                 });
 
-                options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
                     {
-                        new OpenApiSecurityScheme
-                        {
-                            Reference = new OpenApiReference
-                            {
-                                Type = ReferenceType.SecurityScheme,
-                                Id = "Bearer",
-                            },
-                        },
+                        new OpenApiSecuritySchemeReference("Bearer", document),
                         []
                     },
                 });
 
                 options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "Snap.Hutao.Server.xml"));
                 options.EnableAnnotations();
+                options.OperationFilter<ClientUserAgentAdminDocumentationFilter>();
+                options.OperationFilter<WebExportDocumentationFilter>();
             })
             .AddTransient<GachaLogStatisticsRefreshJob>()
             .AddTransient<GachaLogStatisticsService>()
             .AddTransient<GithubApiService>()
             .AddTransient<LegacyStatisticsRefreshJob>()
             .AddTransient<MetadataRefreshJob>()
+            .AddTransient<FufuUidBanRefreshJob>()
             .AddTransient<StatisticsService>()
             .AddTransient<RoleCombatRecordCleanJob>()
             .AddTransient<RoleCombatService>()
             .AddTransient<RoleCombatStatisticsRefreshJob>()
             .AddTransient<SpiralAbyssRecordCleanJob>()
             .AddTransient<ValidateGachaLogPermission>()
+            .AddTransient<WebExportFilter>()
             .AddTransient<ValidateMaintainPermission>();
+
+        services.AddScoped<TurnstileSettingsService>();
+        services.AddHttpClient<TurnstileService>();
 
         // Authentication
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
             {
+                options.Events.OnMessageReceived = context =>
+                {
+                    string header = context.Request.Headers.Authorization.ToString();
+                    if (context.Request.Path.StartsWithSegments(DesktopProtocol.ApiPath, StringComparison.OrdinalIgnoreCase)
+                        || header.StartsWith("Bearer " + DesktopProtocol.AccessPrefix, StringComparison.OrdinalIgnoreCase)
+                        || header.StartsWith("Bearer " + DesktopProtocol.RefreshPrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.NoResult();
+                    }
+
+                    return Task.CompletedTask;
+                };
                 options.TokenValidationParameters = new()
                 {
                     ValidateIssuerSigningKey = true,
@@ -199,6 +227,22 @@ public static class Program
                     ClockSkew = TimeSpan.FromSeconds(10),
                 };
             });
+
+        services.AddClientUserAgentManagement(appOptions.ClientUserAgentAdmin);
+        services.AddWebPortal();
+        DesktopResourcesController.ConfigureExportLimits(services);
+        services.AddScoped<DesktopTokenService>();
+        services.AddScoped<DesktopApplicationService>();
+        services.AddSingleton<DesktopFlowStore>();
+        services.AddScoped<AccountManagementService>();
+        services.AddScoped<BenefitGrantService>();
+        services.AddScoped<AccountEmailRecoveryService>();
+        services.AddScoped<WebAccountProfileService>();
+        services.AddSingleton<WebAccountCodeStore>();
+        services.AddSingleton<IWebAccountCodeMailer>(provider => provider.GetRequiredService<MailService>());
+        services.AddSingleton<WebAccountCodeDelivery>();
+        services.AddHostedService(provider => provider.GetRequiredService<WebAccountCodeDelivery>());
+        services.ConfigureWebPortalHosting(appOptions);
 
         // Identity
         services
@@ -233,12 +277,14 @@ public static class Program
                 jsonOptions.WriteIndented = true;
             });
 
-        // appBuilder.Host.ConfigureDiscordBot<HutaoServerBot>((hostContext, botContext) =>
-        // {
-        //    botContext.OwnerIds = appOptions.Discord.OwnerIds.Select(id => (Snowflake)id);
-        //    botContext.Intents = GatewayIntents.LibraryRecommended | GatewayIntents.DirectMessages;
-        //    botContext.Token = appOptions.Discord.Token;
-        // });
+        // Discord Bot
+        appBuilder.Host.ConfigureDiscordBot<HutaoServerBot>((hostContext, botContext) =>
+        {
+            botContext.OwnerIds = appOptions.Discord.OwnerIds.Select(id => (Snowflake)id);
+            botContext.Intents = GatewayIntents.LibraryRecommended | GatewayIntents.DirectMessages;
+            botContext.Token = appOptions.Discord.Token;
+        });
+
         WebApplication app = appBuilder.Build();
         MigrateDatabase(app);
 
@@ -247,9 +293,32 @@ public static class Program
         // ExceptionHandler
         app.UseExceptionHandler();
 
+        // Also cover validation/body-limit errors before controller action filters execute.
+        app.Use(async (context, next) =>
+        {
+            PathString path = context.Request.Path;
+            if (path.StartsWithSegments("/GachaLog/WebExport", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWithSegments("/GachaLog/Entries", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWithSegments("/GachaLog/Retrieve", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWithSegments(ClientUserAgentAdminAuthentication.ApiPath, StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers.CacheControl = "no-store";
+                    context.Response.Headers.Pragma = "no-cache";
+                    return Task.CompletedTask;
+                });
+            }
+
+            await next(context).ConfigureAwait(false);
+        });
+
         // HSTS
         // HttpsRedirection
+        app.UseForwardedHeaders();
         app.UseHttpsRedirection();
+        app.UseWebPortalProtection();
+        app.UseWebPortalRedirects();
 
         // Static Files
         app.UseDefaultFiles(new DefaultFilesOptions()
@@ -259,21 +328,18 @@ public static class Program
                 "index.html",
             },
         });
-        app.UseStaticFiles();
-
-        // IPHostEntry hostDockerNginx = Dns.GetHostEntry("host.docker.nginx");
-        // IPAddress dockerGatewayIp = hostDockerNginx.AddressList.FirstOrDefault(ip => ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)!;
-        // IPAddress dockerGatewayIpMapped = dockerGatewayIp.MapToIPv6();
-        // app.UseForwardedHeaders(new ForwardedHeadersOptions
-        // {
-        //     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-        //     ForwardLimit = 2,
-        //     KnownProxies = { dockerGatewayIp, dockerGatewayIpMapped },
-        // });
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context =>
+            {
+                context.Context.Response.Headers.XFrameOptions = "DENY";
+            },
+        });
 
         // Routes
         // CORS
         app.UseCors();
+        app.UseRateLimiter();
 
         // Authentication
         app.UseAuthentication();
@@ -293,10 +359,13 @@ public static class Program
 
             option.SwaggerEndpoint("/swagger/SpiralAbyss/swagger.json", "深渊统计");
             option.SwaggerEndpoint("/swagger/RoleCombat/swagger.json", "剧演统计");
-            option.SwaggerEndpoint("/swagger/Passport/swagger.json", "胡桃账户");
+            option.SwaggerEndpoint("/swagger/Passport/swagger.json", "胡桃通行证");
+            option.SwaggerEndpoint("/swagger/DesktopAuthorization/swagger.json", "第三方桌面授权");
             option.SwaggerEndpoint("/swagger/GachaLog/swagger.json", "祈愿记录");
             option.SwaggerEndpoint("/swagger/Redeem/swagger.json", "兑换码");
             option.SwaggerEndpoint("/swagger/OAuth/swagger.json", "OAuth");
+            option.SwaggerEndpoint("/swagger/Services/swagger.json", "服务管理");
+            option.SwaggerEndpoint("/swagger/ClientUserAgentAdmin/swagger.json", "UA 管理");
 
             option.DefaultModelExpandDepth(-1);
             option.DocExpansion(DocExpansion.None);
@@ -304,68 +373,29 @@ public static class Program
 
         // Endpoint
         app.MapControllers();
-
         app.Run();
     }
 
+    /// <summary>
+    /// 迁移数据库
+    /// </summary>
+    /// <param name="app">app</param>
+    [Conditional("RELEASE")]
     private static void MigrateDatabase(IHost app)
     {
-        using IServiceScope scope = app.Services.CreateScope();
-        AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        MetadataDbContext metadataDbContext = scope.ServiceProvider.GetRequiredService<MetadataDbContext>();
-        ILogger logger = scope.ServiceProvider.GetRequiredService<ILogger<IHost>>();
-
-        MigrateDbContext(context, logger);
-        MigrateDbContext(metadataDbContext, logger);
+        using (IServiceScope scope = app.Services.CreateScope())
+        {
+            MigrateDbContext(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+            MigrateDbContext(scope.ServiceProvider.GetRequiredService<MetadataDbContext>());
+        }
     }
 
-    private static void MigrateDbContext(DbContext context, ILogger logger)
+    private static void MigrateDbContext(DbContext context)
     {
-        if (context.Database.IsRelational())
+        if (context.Database.IsRelational() && context.Database.GetPendingMigrations().Any())
         {
-            try
-            {
-                var pendingMigrations = context.Database.GetPendingMigrations().ToList();
-                if (pendingMigrations.Any())
-                {
-                    logger.LogInformation("[{Context}] 发现 {Count} 个待应用的迁移: {Migrations}",
-                        context.GetType().Name, pendingMigrations.Count, string.Join(", ", pendingMigrations));
-
-                    context.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
-                    context.Database.Migrate();
-                    logger.LogInformation("[{Context}] 数据库迁移完成", context.GetType().Name);
-                }
-                else
-                {
-                    logger.LogInformation("[{Context}] 没有待应用的迁移", context.GetType().Name);
-
-                    if (!context.Database.CanConnect())
-                    {
-                        logger.LogWarning("[{Context}] 无法连接到数据库，尝试创建数据库...", context.GetType().Name);
-                        context.Database.EnsureCreated();
-                        logger.LogInformation("[{Context}] 数据库创建完成", context.GetType().Name);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "[{Context}] 数据库迁移/创建失败，尝试回退到 EnsureCreated", context.GetType().Name);
-
-                try
-                {
-                    context.Database.EnsureCreated();
-                    logger.LogInformation("[{Context}] 回退：数据库通过 EnsureCreated 创建完成", context.GetType().Name);
-                }
-                catch (Exception ensureEx)
-                {
-                    logger.LogCritical(ensureEx, "[{Context}] 数据库创建完全失败", context.GetType().Name);
-                    throw;
-                }
-            }
-        }
-        else
-        {
-            logger.LogWarning("[{Context}] 数据库不是关系型数据库，跳过迁移", context.GetType().Name);
+            context.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
+            context.Database.Migrate();
         }
     }
 }

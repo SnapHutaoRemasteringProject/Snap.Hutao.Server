@@ -1,4 +1,4 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
 using Snap.Hutao.Server.Model.Context;
@@ -20,7 +20,7 @@ public sealed class ValidateGachaLogPermission : IAsyncActionFilter
     {
         if (!context.TryGetUserId(out int userId))
         {
-            context.Result = Response.Fail(ReturnCode.LoginFail, "请先登录或注册胡桃账号", ServerKeys.ServerPassportLoginRequired);
+            context.Result = Response.Fail(ReturnCode.LoginFail, "请先登录或注册胡桃通行证", ServerKeys.ServerPassportLoginRequired);
             return;
         }
 
@@ -34,6 +34,11 @@ public sealed class ValidateGachaLogPermission : IAsyncActionFilter
         ActionExecutedContext result = await next().ConfigureAwait(false);
     }
 
+    internal static bool CanUpload(HutaoUser user)
+    {
+        return user.IsLicensedDeveloper || user.GachaLogExpireAt > DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    }
+
     private async Task<bool> CanUseGachaLogServiceAsync(int userId)
     {
         HutaoUser? user = await appDbContext.Users
@@ -41,11 +46,6 @@ public sealed class ValidateGachaLogPermission : IAsyncActionFilter
             .SingleOrDefaultAsync(user => user.Id == userId)
             .ConfigureAwait(false);
 
-        if (user is null)
-        {
-            return false;
-        }
-
-        return user.IsLicensedDeveloper || user.GachaLogExpireAt > DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        return user is not null && CanUpload(user);
     }
 }

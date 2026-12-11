@@ -19,32 +19,49 @@ public sealed class CdnExpireService : IExpireService
 
     public async ValueTask<TermExtendResult> ExtendTermForUserNameAsync(string userName, int days)
     {
-        using IServiceScope scope = serviceProvider.CreateScope();
-        UserManager<HutaoUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<HutaoUser>>();
-
-        HutaoUser? user = await userManager.FindByNameAsync(userName).ConfigureAwait(false);
-
-        if (user == null)
+        using (IServiceScope scope = serviceProvider.CreateScope())
         {
-            return new(TermExtendResultKind.NoSuchUser);
+            UserManager<HutaoUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<HutaoUser>>();
+
+            HutaoUser? user = await userManager.FindByNameAsync(userName).ConfigureAwait(false);
+
+            if (user == null)
+            {
+                return new(TermExtendResultKind.NoSuchUser);
+            }
+
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var transaction = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
+            string? originalName = user.NormalizedUserName;
+            if (!await db.ReloadAccountForUpdateAsync(user).ConfigureAwait(false))
+            {
+                return new(TermExtendResultKind.NoSuchUser);
+            }
+
+            if (!string.Equals(originalName, user.NormalizedUserName, StringComparison.Ordinal))
+            {
+                return new(TermExtendResultKind.DbError);
+            }
+
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (user.CdnExpireAt < now)
+            {
+                user.CdnExpireAt = now;
+            }
+
+            user.CdnExpireAt += (long)TimeSpan.FromDays(days).TotalSeconds;
+
+            IdentityResult result = await userManager.UpdateAsync(user).ConfigureAwait(false);
+
+            if (!result.Succeeded)
+            {
+                return new(TermExtendResultKind.DbError);
+            }
+
+            DateTimeOffset expiresAt = DateTimeOffset.FromUnixTimeSeconds(user.CdnExpireAt);
+            await transaction.CommitAsync().ConfigureAwait(false);
+            return new(TermExtendResultKind.Ok, expiresAt);
         }
-
-        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        if (user.CdnExpireAt < now)
-        {
-            user.CdnExpireAt = now;
-        }
-
-        user.CdnExpireAt += (long)TimeSpan.FromDays(days).TotalSeconds;
-
-        IdentityResult result = await userManager.UpdateAsync(user).ConfigureAwait(false);
-
-        if (!result.Succeeded)
-        {
-            return new(TermExtendResultKind.DbError);
-        }
-
-        return new(TermExtendResultKind.Ok, DateTimeOffset.FromUnixTimeSeconds(user.CdnExpireAt));
     }
 
     public async ValueTask<TermExtendResult> ExtendTermForUserAsync(DbSet<HutaoUser> users, HutaoUser user, int days)

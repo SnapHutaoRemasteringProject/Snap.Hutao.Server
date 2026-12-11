@@ -16,12 +16,12 @@ public sealed class MetadataRefreshJob : IJob
         this.metadataRefreshService = metadataRefreshService;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         SentryId id = SentrySdk.CaptureCheckIn("MetadataRefreshJob", CheckInStatus.InProgress);
         try
         {
-            await metadataRefreshService.RefreshAllAsync(context.CancellationToken).ConfigureAwait(false);
+            await metadataRefreshService.RefreshAllAsync(cancellationToken).ConfigureAwait(false);
             SentrySdk.CaptureCheckIn("MetadataRefreshJob", CheckInStatus.Ok, id);
         }
         catch

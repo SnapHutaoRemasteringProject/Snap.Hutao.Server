@@ -20,60 +20,105 @@ public class GithubApiService
 
     public async ValueTask<Artifacts?> GetArtifactsAsync(string artifactsUrl)
     {
-        using HttpRequestMessage requestMessage = new(HttpMethod.Get, artifactsUrl);
-        requestMessage.Headers.Add("Accept", "application/vnd.github.v3+json");
-        requestMessage.Headers.UserAgent.ParseAdd("Snap Hutao Server/1.0");
-        requestMessage.Headers.Authorization = new("Bearer", githubOptions.Token);
-
-        using HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage).ConfigureAwait(false);
-        if (!responseMessage.IsSuccessStatusCode)
+        using (HttpRequestMessage requestMessage = new(HttpMethod.Get, artifactsUrl))
         {
-            return default;
-        }
+            requestMessage.Headers.Add("Accept", "application/vnd.github.v3+json");
+            requestMessage.Headers.UserAgent.ParseAdd("Snap Hutao Server/1.0");
+            requestMessage.Headers.Authorization = new("Bearer", githubOptions.Token);
 
-        return await responseMessage.Content.ReadFromJsonAsync<Artifacts>();
+            using (HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage).ConfigureAwait(false))
+            {
+                if (!responseMessage.IsSuccessStatusCode)
+                {
+                    return default;
+                }
+
+                return await responseMessage.Content.ReadFromJsonAsync<Artifacts>();
+            }
+        }
     }
 
     public async ValueTask<GithubUserResponse?> GetUserInfoByAccessTokenAsync(string accessToken)
     {
-        using HttpRequestMessage requestMessage = new(HttpMethod.Get, "https://api.github.com/user");
-        requestMessage.Headers.Accept.Add(new("application/vnd.github+json"));
-        requestMessage.Headers.UserAgent.ParseAdd("Snap Hutao Server/1.0");
-        requestMessage.Headers.Authorization = new("Bearer", accessToken);
-
-        using HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage);
-        if (!responseMessage.IsSuccessStatusCode)
+        using (HttpRequestMessage requestMessage = new(HttpMethod.Get, "https://api.github.com/user"))
         {
-            return default;
+            requestMessage.Headers.Accept.Add(new("application/vnd.github+json"));
+            requestMessage.Headers.UserAgent.ParseAdd("Snap Hutao Server/1.0");
+            requestMessage.Headers.Authorization = new("Bearer", accessToken);
+
+            using (HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage).ConfigureAwait(false))
+            {
+                if (!responseMessage.IsSuccessStatusCode)
+                {
+                    return default;
+                }
+
+                return await responseMessage.Content.ReadFromJsonAsync<GithubUserResponse>().ConfigureAwait(false);
+            }
         }
-
-        return await responseMessage.Content.ReadFromJsonAsync<GithubUserResponse>();
     }
 
-    public async ValueTask<GithubAccessTokenResponse?> GetAccessTokenByRefreshTokenAsync(string refreshToken)
+    public async ValueTask<string?> GetVerifiedPrimaryEmailAsync(string accessToken)
     {
-        string query = $"client_id={githubOptions.ClientId}&client_secret={githubOptions.ClientSecret}&grant_type=refresh_token&refresh_token={refreshToken}";
-        return await GetAccessTokenCoreAsync(query, refreshToken).ConfigureAwait(false);
+        for (int page = 1; ; page++)
+        {
+            using HttpRequestMessage requestMessage = new(HttpMethod.Get, $"https://api.github.com/user/emails?per_page=100&page={page}");
+            requestMessage.Headers.Accept.Add(new("application/vnd.github+json"));
+            requestMessage.Headers.UserAgent.ParseAdd("Snap Hutao Server/1.0");
+            requestMessage.Headers.Authorization = new("Bearer", accessToken);
+
+            using HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage).ConfigureAwait(false);
+            if (!responseMessage.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            List<GithubEmailAddress>? emailAddresses = await responseMessage.Content.ReadFromJsonAsync<List<GithubEmailAddress>>().ConfigureAwait(false);
+            if (emailAddresses?.Find(address => address.Primary) is { } primary)
+            {
+                return primary.Verified ? primary.Email : null;
+            }
+
+            if (emailAddresses?.Count is not 100)
+            {
+                return null;
+            }
+        }
     }
 
-    public async ValueTask<GithubAccessTokenResponse?> GetAccessTokenByCodeAsync(string code)
+    public Task<GithubAccessTokenResponse?> GetAccessTokenByRefreshTokenAsync(string refreshToken)
     {
-        string query = $"client_id={githubOptions.ClientId}&client_secret={githubOptions.ClientSecret}&code={code}";
-        return await GetAccessTokenCoreAsync(query, code).ConfigureAwait(false);
+        return GetAccessTokenCoreAsync(new()
+        {
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = refreshToken,
+        });
     }
 
-    private async ValueTask<GithubAccessTokenResponse?> GetAccessTokenCoreAsync(string query, string token)
+    public Task<GithubAccessTokenResponse?> GetAccessTokenByCodeAsync(string code, string codeVerifier)
     {
-        using HttpRequestMessage requestMessage = new(HttpMethod.Post, $"https://github.com/login/oauth/access_token?{query}");
+        return GetAccessTokenCoreAsync(new()
+        {
+            ["code"] = code,
+            ["code_verifier"] = codeVerifier,
+        });
+    }
+
+    private async Task<GithubAccessTokenResponse?> GetAccessTokenCoreAsync(Dictionary<string, string> parameters)
+    {
+        parameters["client_id"] = githubOptions.ClientId;
+        parameters["client_secret"] = githubOptions.ClientSecret;
+
+        using HttpRequestMessage requestMessage = new(HttpMethod.Post, "https://github.com/login/oauth/access_token");
         requestMessage.Headers.Accept.Add(new("application/json"));
-        requestMessage.Headers.Authorization = new("token", token);
+        requestMessage.Content = new FormUrlEncodedContent(parameters);
 
-        using HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage);
+        using HttpResponseMessage responseMessage = await httpClient.SendAsync(requestMessage).ConfigureAwait(false);
         if (!responseMessage.IsSuccessStatusCode)
         {
-            return default;
+            return null;
         }
 
-        return await responseMessage.Content.ReadFromJsonAsync<GithubAccessTokenResponse>();
+        return await responseMessage.Content.ReadFromJsonAsync<GithubAccessTokenResponse>().ConfigureAwait(false);
     }
 }

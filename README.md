@@ -1,64 +1,61 @@
 # Snap.Hutao.Server
+胡桃的服务端
 
-胡桃重制版的主服务端，提供账户、祈愿记录、深渊/剧演统计、兑换码、公告、Webhook 与后台任务等接口。
+> 面向客户端的公共 API（补丁分发、静态资源跳转、壁纸、Enka 代理等）已拆分到独立仓库 `Snap.Hutao.API`。本仓库只保留主服务端与胡桃云网站。
 
-面向客户端的公共 API（补丁分发、静态资源跳转、壁纸、Enka 代理、客户端特征文件）已拆分为独立仓库 `Snap.Hutao.API`，不在本仓库中维护。
+## 部署
 
-## 目录结构
+- 应用需要 .NET 11；Dockerfile 使用 .NET 11 SDK 和 ASP.NET 运行时。
+- MySQL 使用 Microting.EntityFrameworkCore.MySql 11。该提供程序的迁移锁名称包含数据库名；MySQL 数据库名超过 45 个字符时，自动迁移可能因锁名称超过 64 个字符而失败。升级前请检查数据库名并备份数据库。
 
-```
-src/Snap.Hutao.Server/
-├── Snap.Hutao.Server.sln
-├── docker-compose.yml
-├── run.sh
-├── .env                 # 本地配置，已忽略
-├── .env.example         # 配置模板
-└── Snap.Hutao.Server/
-    ├── Controller/     HTTP 接口
-    ├── Service/        业务服务
-    ├── Job/            Quartz 后台任务
-    ├── Model/          EF Core 实体、DbContext、DTO 与响应模型
-    ├── Migrations/     EF Core 迁移
-    ├── Core/           通用异步原语与辅助类型
-    ├── Extension/      扩展方法
-    ├── Option/         配置模型
-    └── wwwroot/        静态页面
-```
+## 胡桃云网站部署
 
-## 配置（.env）
+- 在 `src/Snap.Hutao.Server` 执行 `docker compose up -d --build`。Docker 编译 Next.js 静态产物，现有 ASP.NET 容器同源提供网站、API 和 Swagger。
+- Compose 通过 `.env` 注入运行时配置，Data Protection 密钥保存在 `hutao-web-keys` 卷。Docker 构建会排除本地 `appsettings*.json` 和 `.env*`。自管部署可通过 `App__WebPortal__DataProtectionKeyPath` 指定持久化密钥目录。多个实例共享密钥与 Redis。
+- 从 [`.env.example`](src/Snap.Hutao.Server/.env.example) 创建部署目录中的 `.env`，仅授权部署账户读取。ASP.NET Core 通过默认配置提供程序读取容器环境变量。JSON 配置层级用双下划线连接，例如 `ConnectionStrings__PrimaryMysql8`，数组从 `0` 开始编号，例如 `App__Discord__OwnerIds__0`。升级使用本地 `appsettings.json` 的旧部署前，请迁移所需配置并保留现有环境变量的覆盖值。
+- 修改 `.env` 后，执行 `docker compose config --quiet` 验证语法，再执行 `docker compose up -d --no-deps --no-build --force-recreate homa-server` 使配置生效。含有美元符号、反斜杠或换行的值请按 Compose 的 `env_file` 语法引用，并检查实际解析结果，避免把配置值写入日志。
+- 网站要求 HTTPS。由反向代理终止 TLS 时，以 `App__WebPortal__TrustedProxies__0` 等配置入口 IP 或 CIDR，入口覆盖 `X-Forwarded-Proto` 和 `X-Real-IP`。GitHub 网页登录复用同一站点的 `/OAuth/Callback/GitHub` 回调。
+- 已审核的第三方桌面应用可通过系统浏览器登录，在本机接收一次性授权码，并按用户授权同步祈愿记录。接入、部署和可运行示例见 [桌面授权接入文档](docs/desktop-authorization.md)。
+- 网页会话和 GitHub 授权挑战复用 `App__RedisAddress` 的 Redis DB 15，要求 Redis 6.2 或以上版本。设置 `App__GachaWebExport__Enabled=true` 开启登录后的祈愿记录查看及 UIGF 下载。旧邮箱验证码导出及开发者许可通知使用 SMTP。
+- 维护者可在侧栏的「维护者工具」中打开「系统设置」，配置 Site Key、Secret Key、允许域名和总开关。验证覆盖网页密码登录、网页注册和找回密码发码以及旧匿名提交。登录后的账号功能使用会话与 CSRF。部署时应用 `AddTurnstileSettings` 迁移，并保留 Data Protection 密钥卷。
+- 尚未保存后台策略的部署默认开启 Turnstile。首次安装可先注入 Widget 配置，或显式设置 `App__Turnstile__Enabled=false` 后登录后台配置。后台保存的开关优先于部署默认值。
+- 默认使用 Node 24 构建。部署环境可设置 `HUTAO_FRONTEND_NODE_IMAGE`，从可访问的镜像源选择兼容的 Node 镜像。
 
-复制 `src/Snap.Hutao.Server/.env.example` 为同目录的 `.env`，填入真实配置。应用启动时会自动查找并加载 `.env`（从当前目录和程序目录逐级向上），无需修改代码。
+## 网页开发与测试
 
-配置项使用 ASP.NET Core 的标准环境变量格式：
+- 在 `src/Snap.Hutao.Server/frontend` 执行 `npm ci`、`npm run translations`、`npm run lint`、`npm run typecheck` 和 `npm run build`。中英文文案保存在 `messages`，仓库根目录提供 `crowdin.yml`。
+- 前端构建后，在测试项目的 `browser` 目录执行 `npm ci`、`npx playwright install chromium` 和 `npm test`。测试在 Chromium 中运行并模拟网站 API 与 Turnstile，截图保存到 `output/playwright`。
+- 发布前在隔离 HTTPS 站点，用测试 GitHub App、Turnstile 和邮件配置完成网页注册、登录、个人中心、找回密码、许可申请、兑换、导出以及胡桃客户端重新导入。
 
-- `ConnectionStrings__PrimaryMysql8`、`ConnectionStrings__MetadataMysql8`
-- `App__JwtRaw`、`App__Smtp__Password`、`App__Github__Token` 等
-- 嵌套配置使用双下划线，例如 `App__Afdian__UserId`
+## 网页注册
 
-真实环境变量的优先级高于 `.env`，因此 Docker/Kubernetes 注入的环境变量会覆盖文件中的值。`.env` 已被 `.gitignore` 忽略，请勿提交。
+- 首页和注册页的 GitHub 按钮共用 `POST /api/web/auth/github`，接受站内 ReturnTo。GitHub 已绑定时按身份直接登录，即使主邮箱改变也不变更归属。首次使用时读取 GitHub 已验证、可收信的主邮箱。GitHub App 须授予 Email addresses 读取权限，经典 OAuth App 可设置 `App__Github__RequestEmailScope=true` 请求 `user:email`。首次授权不显式请求邮箱权限；经典 OAuth 模式下仅在发现未绑定身份时再次授权，同一浏览器须继续使用同一 GitHub 身份。
+- 主邮箱未对应通行证且网页建号已开启时，创建已验证邮箱的通行证并绑定 GitHub，沿用首次注册权益。同邮箱已有通行证时，网页提示输入原密码。GET `/api/web/auth/github/link` 获取待绑定账号，POST 到同一路径提交 RequestId、Password 和启用时的 web_login TurnstileToken。确认限发起浏览器、十分钟内有效。待确认的绑定数据通过共享 Data Protection 密钥保护后存入 Redis。无法使用原密码时，使用现有登录方式或先找回密码；已绑定其他 GitHub 的账号请到个人中心管理。要将 GitHub 从 A 换到 B，先在 A 解绑，再登录 B 主动绑定。
+- 邮箱密码注册仍使用 `POST /api/web/auth/register/code`（Email、Locale、启用时的 web_register TurnstileToken）和 `POST /api/web/auth/register/password`（Email、Password、含 RequestId 和 Code 的 Verification）。所有写操作需要网页 CSRF。两种方式都建立 Cookie 会话并返回原目标；第三方应用仍需用户单独确认授权。
+- 维护者在「系统设置」分别管理 Turnstile 和 GitHub 网页建号。应用 `AddWebGithubSettings` 迁移并升级所有实例后再保存。首次继承 `App__Github__RegistrationEnabled`，默认关闭；保存后网页使用数据库设置。关闭操作会等待已通过策略检查的建号事务结束，成功后不再允许网页 GitHub 建号。桌面注册协议和配置不变。回滚该迁移会删除网页开关覆盖值；再次升级将继承部署值。回滚前备份设置。禁止记录注册请求正文或 OAuth 回调查询参数。
 
-## 构建与运行
+## 个人中心与找回密码
 
-```bash
-dotnet build src/Snap.Hutao.Server/Snap.Hutao.Server.sln
-dotnet run --project src/Snap.Hutao.Server/Snap.Hutao.Server/Snap.Hutao.Server.csproj
-```
+- 登录后在「个人中心」查看当前登录邮箱、验证状态、密码和 GitHub 绑定。历史账号缺少当前邮箱的验证记录时可继续登录和使用服务。可通过验证码验证当前邮箱。已设置密码的用户通过原密码更新密码，仅使用 GitHub 登录的用户可通过邮箱验证码首次设置密码。
+- 未绑定 GitHub 的用户可在「个人中心」发起绑定。授权过程沿用现有 `/OAuth/Callback/GitHub` 地址，须在发起绑定的浏览器会话完成。
+- 已绑定的用户可从个人中心打开 GitHub 资料页。网页和桌面端均支持解绑，须先设置通行证密码。
+- 自助换绑须验证当前邮箱和新邮箱。无法访问当前邮箱的普通账号可联系维护者协助恢复。换绑保留原通行证 ID、数据、权益和 GitHub 绑定。
+- 首页「忘记密码」通过当前登录邮箱收取验证码。网页和新服务端的旧版桌面接口均保留 GitHub 绑定。更换邮箱或密码后，原网页会话失效，原桌面刷新令牌撤销，已发出的访问令牌按原有效期失效。
+- 网页验证码复用 SMTP 和 Redis DB 15，有效期 10 分钟，重发间隔 60 秒。匿名找回密码发码使用 Turnstile 的 `web_password_reset` action。注册和未注册地址的发码结果一致。此功能无需新增数据库迁移。升级全部实例后，旧版桌面接口的找回行为才会统一保留 GitHub 绑定。
 
-默认监听 `http://localhost:5076`，Swagger UI 位于 `/doc`。
+## 开发者平台
 
-## 数据库迁移
+- 登录胡桃通行证后，从侧栏「开发者」提交许可申请。平台显示当前审核状态和拒绝原因。提交成功后通过 SMTP 通知 `App__Smtp__DiagnosticEmailAddress`，邮件链接指向 `https://homa.snapgenshin.cn/account/maintenance/developer-licenses/`。维护者登录后在队列审批，批准结果另行通知申请者。
+- 已持证开发者可申请桌面应用，同一账号最多同时保留五份待审申请。获批后可在平台查看 Client ID 和停用自己的应用。维护者在「桌面应用」审核申请、登记应用或停用应用。撤销开发者许可会关闭其待审申请，已批准应用继续运行。
+- 升级时备份数据库，暂停许可和桌面应用的写操作并移出旧实例。应用 `AddDeveloperPlatform` 后再让所有新实例接流量。历史待审记录进入新队列，旧表中同账号的重复待审记录仅保留最新一份待审，其余记录进入历史。
+- 旧匿名申请接口 `POST /Accession/ApplyOpenSourceLicense` 返回 HTTP 410 与开发者平台地址。旧邮件审批地址只跳转到维护者队列。入口应避免记录这些旧链接的查询参数。
+- 回滚前暂停许可、应用和开发者身份写入，等待在途请求完成并备份申请与登记数据。回滚 `AddDeveloperPlatform` 会移除新申请字段和桌面应用申请及所有权记录，已登记应用和授权沿用原 Client ID。入口应继续拦截旧匿名申请和旧邮件审批两个路由；回滚会恢复旧版控制器。需要恢复完整审批记录时，在重新升级并恢复备份后再开放写入。
 
-迁移文件位于 `Snap.Hutao.Server/Migrations`，应用启动时自动执行 `Migrate()`。设计时工厂会先加载 `.env`，因此迁移命令也使用 `.env` 中的连接串。
+## 后台用户管理
 
-```bash
-cd src/Snap.Hutao.Server/Snap.Hutao.Server
-dotnet ef migrations add <Name> --context AppDbContext
-dotnet ef migrations add <Name> --context MetadataDbContext
-```
-
-## Docker
-
-```bash
-cd src/Snap.Hutao.Server
-docker compose up -d
-```
+- 维护者可在「维护者工具 → 用户管理」分页查询通行证，按 ID、邮箱、维护者身份、开发者身份和云权益状态筛选。用户详情显示维护者身份、权益到期时间和 GitHub 绑定状态。身份写操作仅支持授予和撤销持证开发者。
+- 维护者可在用户详情发放单人权益，或在「维护者工具 → 用户活动」向当前所有通行证发放权益。可选祈愿备份或下载加速，按整数天计。已开通的权益从到期时间续期，未开通或已过期的权益从发放时间起算。全体发放需确认并返回实际人数。
+- 普通账号无法使用旧邮箱时，维护者通过支持渠道确认归属，记录原因或工单编号，再发起恢复。验证邮件发送到新邮箱，链接有效期为 30 分钟。收件人在确认页提交后才会换绑。重发会替换原凭证，邮件发送失败时可从账号详情重试。
+- 邮件复用 SMTP。反向代理应保留用户访问的站点 Host，使验证链接返回同一 HTTPS 站点。避免记录用户管理和邮箱恢复 API 的请求正文。发布前用隔离 SMTP 收件箱验证新邮箱确认及旧邮箱通知。
+- 部署时应用 `AddWebAccountManagement` 迁移。回滚该迁移前备份操作记录并暂停邮箱恢复，回滚会删除恢复请求和操作记录。已完成的邮箱与身份变更随账号数据保留。
+- 权益发放依赖 `AddBenefitGrants` 迁移。维护者可以在相应入口查看本人最近的发放记录。降级保留 `benefit_grants` 表及发放记录，重新升级后仍可识别原操作。请在数据库备份中一同保留账号数据和发放记录。

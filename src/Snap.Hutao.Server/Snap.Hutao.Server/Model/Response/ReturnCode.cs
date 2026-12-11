@@ -9,8 +9,8 @@ namespace Snap.Hutao.Server.Model.Response;
 // X: 1 - Invalid Request
 //    2 - Request Frequency
 //    3 - Limitation for User
-//    4 - public Waiting
-//    5 - public Exception
+//    4 - Internal Waiting
+//    5 - Internal Exception
 // Y: 1 - General
 //    2 - SpiralAbyss Statistics
 //    3 - GachaLog Service
@@ -26,6 +26,8 @@ public enum ReturnCode
     InvalidUploadData = 511001,
     InvalidQueryString = 511002,
     InvalidRequestBody = 511003,
+    ClientUserAgentNotAllowed = 511004,
+    ClientVersionNotAllowed = 511005,
     BannedUid = 512001,
     NotCurrentSchedule = 512002,
     GachaLogServiceNotAllowed = 513001,
@@ -40,6 +42,7 @@ public enum ReturnCode
     NoUserIdentity = 514008,
     InvalidUserName = 514009,
     TooShortPassword = 514010,
+    CaptchaVerifyFailed = 515001,
     ServiceKeyInvalid = 516001,
     UserNameNotExists = 516002,
     RedeemCodeInvalid = 518001,
@@ -65,5 +68,6 @@ public enum ReturnCode
     RefreshTokenDbException = 554001,
     LicenseApprovalFailed = 555001,
     CdnExtendDbException = 557001,
+    CdnDispatcherException = 557002,
     RedeemCodeDbException = 558001,
 }

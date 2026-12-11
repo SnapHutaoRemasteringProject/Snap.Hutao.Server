@@ -1,11 +1,11 @@
-version: '3.8'
-
 services:
   homa-server:
     build:
       context: .
       dockerfile: Snap.Hutao.Server/Dockerfile
       target: final
+      args:
+        NODE_IMAGE: ${HUTAO_FRONTEND_NODE_IMAGE:-node:24-bookworm-slim}
     image: homa-server:latest
     ports:
       - "5076:80"
@@ -15,7 +15,12 @@ services:
       - "host.docker.gateway:host-gateway"
     container_name: Homa-Server
     env_file:
-      - .env
+      - path: .env
+        required: false
+    environment:
+      App__WebPortal__DataProtectionKeyPath: /app/keys
+    volumes:
+      - hutao-web-keys:/app/keys
     restart: unless-stopped
     depends_on:
       - redis
@@ -26,3 +31,6 @@ services:
     volumes:
       - ./redis:/data
     restart: unless-stopped
+
+volumes:
+  hutao-web-keys:
