@@ -31,7 +31,7 @@ public sealed class PassportService
         this.appDbContext = appDbContext;
 
         jwtSigningKey = appOptions.GetJwtSecurityKey();
-        rsaPrivateKey = appOptions.RSAPrivateKey;
+        rsaPrivateKey = appOptions.RSAPrivateKey.Trim('"').Replace("\\n", "\n", StringComparison.Ordinal);
     }
 
     public string Decrypt(string source)

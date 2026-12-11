@@ -8,6 +8,7 @@ using Quartz.AspNetCore;
 using Quartz.Simpl;
 using Sentry;
 using Snap.Hutao.Server.Controller.Filter;
+using Snap.Hutao.Server.Core;
 using Snap.Hutao.Server.Job;
 using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity.Passport;
@@ -39,6 +40,7 @@ public static class Program
 {
     public static void Main(string[] args)
     {
+        DotEnvConfiguration.Load();
         WebApplicationBuilder appBuilder = WebApplication.CreateBuilder(args);
 
         appBuilder.WebHost.UseSentry(options =>

@@ -7,6 +7,7 @@ namespace Snap.Hutao.Server.Model.Response;
 /// 仅包含 retcode、message 与 data 的响应封套，用于不需要 code / l10nKey 兼容字段的接口。
 /// data 为 null 时不会输出该字段。
 /// </summary>
+/// <typeparam name="T">data 字段的类型。</typeparam>
 public class SimpleResponse<T>
 {
     public SimpleResponse(ReturnCode code, string message, T? data)

@@ -1,4 +1,7 @@
-﻿using LibGit2Sharp;
+﻿// Copyright (c) DGP Studio. All rights reserved.
+// Licensed under the MIT license.
+
+using LibGit2Sharp;
 
 namespace Snap.Hutao.Server.Extension;
 

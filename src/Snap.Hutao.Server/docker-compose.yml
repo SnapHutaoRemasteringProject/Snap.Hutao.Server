@@ -14,31 +14,11 @@ services:
       - "host.docker.nginx:172.18.0.1"
       - "host.docker.gateway:host-gateway"
     container_name: Homa-Server
-    volumes:
-      - ./appsettings-homa.json:/app/appsettings.json
+    env_file:
+      - .env
     restart: unless-stopped
     depends_on:
       - redis
-
-  api-server:
-    build:
-      context: .
-      dockerfile: Snap.Hutao.Server.API/Dockerfile
-      target: final
-    image: api-server:latest
-    ports:
-      - "5077:80"
-    extra_hosts:
-      - "host.docker.internal:172.17.0.1"
-      - "host.docker.nginx:172.18.0.1"
-      - "host.docker.gateway:host-gateway"
-    container_name: API-Server
-    volumes:
-      - ./appsettings-api.json:/app/appsettings.json
-    restart: unless-stopped
-    depends_on:
-      - redis
-      - homa-server
 
   redis:
     container_name: Hutao-Server-Redis

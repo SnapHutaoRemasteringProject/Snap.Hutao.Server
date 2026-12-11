@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Disqord.Bot" Version="1.0.0-alpha3" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
     <PackageReference Include="MailKit" Version="4.17.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.10" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.10" />
@@ -39,12 +40,6 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="9.0.6" />
 	<PackageReference Include="Snap.LibGit2Sharp" Version="0.31.1-preview.0.4" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Snap.Hutao.Server.Core\Snap.Hutao.Server.Core.csproj" />
-    <ProjectReference Include="..\Snap.Hutao.Server.Extension\Snap.Hutao.Server.Extension.csproj" />
-    <ProjectReference Include="..\Snap.Hutao.Server.Model\Snap.Hutao.Server.Model.csproj" />
   </ItemGroup>
 
 </Project>

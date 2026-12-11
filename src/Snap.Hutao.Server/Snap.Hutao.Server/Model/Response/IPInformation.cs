@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 
 namespace Snap.Hutao.Server.Model.Response;
 
+/// <summary>
+/// IP 信息响应。
+/// </summary>
 public sealed partial class IPInformation
 {
     private const string Unknown = "Unknown";

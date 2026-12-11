@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using Microsoft.EntityFrameworkCore.Design;
+using Snap.Hutao.Server.Core;
 
 namespace Snap.Hutao.Server.Model.Context;
 
@@ -9,9 +10,12 @@ public sealed class DesignTimeAppDbContextFactory : IDesignTimeDbContextFactory<
 {
     public AppDbContext CreateDbContext(string[] args)
     {
+        DotEnvConfiguration.Load();
+
         IConfigurationRoot configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
-            .AddJsonFile("appsettings.json")
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables()
             .Build();
 
         DbContextOptionsBuilder<AppDbContext> builder = new();
