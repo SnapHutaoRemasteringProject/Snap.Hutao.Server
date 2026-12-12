@@ -11,6 +11,8 @@ public sealed class SmtpOptions
 
     public string Server { get; set; } = default!;
 
+    public int Port { get; set; } = 587;
+
     public string UserName { get; set; } = default!;
 
     public string EmailAddress { get; set; } = default!;

@@ -3,6 +3,7 @@
 
 using MailKit;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 using MimeKit;
 using Snap.Hutao.Server.Option;
 using Snap.Hutao.Server.Service.GachaLog.WebExport;
@@ -571,6 +572,26 @@ public sealed class MailService : IGachaExportMailer, IAccountRecoveryMailer, IW
         }
     }
 
+    private string ResolveFromAddress()
+    {
+        if (!string.IsNullOrWhiteSpace(smtpOptions.EmailAddress))
+        {
+            return smtpOptions.EmailAddress;
+        }
+
+        if (smtpOptions.UserName?.Contains('@') is true)
+        {
+            return smtpOptions.UserName;
+        }
+
+        if (!string.IsNullOrWhiteSpace(smtpOptions.DiagnosticEmailAddress))
+        {
+            return smtpOptions.DiagnosticEmailAddress;
+        }
+
+        throw new InvalidOperationException("SMTP sender address is not configured. Set App:Smtp:EmailAddress.");
+    }
+
     private async Task SendMimeMailAsync(MailOptions options, CancellationToken cancellationToken = default)
     {
         MimeMessage mimeMessage = new()
@@ -578,7 +599,7 @@ public sealed class MailService : IGachaExportMailer, IAccountRecoveryMailer, IW
             Subject = options.Subject,
             From =
             {
-                new MailboxAddress("DGP Studio", smtpOptions.UserName),
+                new MailboxAddress("DGP Studio", ResolveFromAddress()),
             },
             To =
             {
@@ -594,7 +615,8 @@ public sealed class MailService : IGachaExportMailer, IAccountRecoveryMailer, IW
         try
         {
             using SmtpClient client = new();
-            await client.ConnectAsync(smtpOptions.Server, cancellationToken: cancellationToken).ConfigureAwait(false);
+            SecureSocketOptions secureSocketOptions = smtpOptions.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            await client.ConnectAsync(smtpOptions.Server, smtpOptions.Port, secureSocketOptions, cancellationToken).ConfigureAwait(false);
             await client.AuthenticateAsync(smtpOptions.UserName, smtpOptions.Password, cancellationToken).ConfigureAwait(false);
             await client.SendAsync(mimeMessage, cancellationToken).ConfigureAwait(false);
             accepted = true;

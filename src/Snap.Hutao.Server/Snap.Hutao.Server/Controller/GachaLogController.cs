@@ -63,6 +63,24 @@ public class GachaLogController : ControllerBase
     }
 
     [Authorize]
+    [ServiceFilter(typeof(ValidateGachaLogPermission))]
+    [HttpGet("Statistics/Distribution/BeyondStandard")]
+    [SwaggerOperation(Summary = "获取颂愿常驻祈愿的五星分布", Description = "使用胡桃通行证 Bearer 凭证。当前未统计该类祈愿时返回成功响应且 data 为空。")]
+    public IActionResult BeyondStandardDistribution()
+    {
+        return GetGachaLogStatistics<GachaDistribution>(GachaStatistics.BeyondStandardGachaDistribution);
+    }
+
+    [Authorize]
+    [ServiceFilter(typeof(ValidateGachaLogPermission))]
+    [HttpGet("Statistics/Distribution/BeyondEvent")]
+    [SwaggerOperation(Summary = "获取颂愿活动祈愿的五星分布", Description = "使用胡桃通行证 Bearer 凭证。当前未统计该类祈愿时返回成功响应且 data 为空。")]
+    public IActionResult BeyondEventDistribution()
+    {
+        return GetGachaLogStatistics<GachaDistribution>(GachaStatistics.BeyondEventGachaDistribution);
+    }
+
+    [Authorize]
     [HttpGet("Entries")]
     [SwaggerOperation(Summary = "列出当前账号的祈愿备份", Description = "使用胡桃通行证 Bearer 凭证。返回当前账号仍保存祈愿记录的 UID 和条数，支持祈愿云服务已到期的账号。")]
     public async Task<IActionResult> GetGachaEntriesAsync()
