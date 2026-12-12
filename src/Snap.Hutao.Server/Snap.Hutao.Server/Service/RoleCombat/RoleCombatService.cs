@@ -5,7 +5,6 @@ using Snap.Hutao.Server.Extension;
 using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity.RoleCombat;
 using Snap.Hutao.Server.Model.RoleCombat;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.Legacy.Primitive;
 using System.Runtime.InteropServices;
 
@@ -21,13 +20,11 @@ public sealed class RoleCombatService
     private static readonly Func<AppDbContext, long, IEnumerable<RoleCombatAvatar>> AvatarsQuery = EF.CompileQuery((AppDbContext context, long recordId) =>
         context.RoleCombatAvatars.AsNoTracking().Where(g => g.RecordId == recordId).AsQueryable());
 
-    // private readonly DiscordService discordService;
     private readonly AppDbContext appDbContext;
     private readonly IMemoryCache memoryCache;
 
     public RoleCombatService(IServiceProvider serviceProvider)
     {
-        // discordService = serviceProvider.GetRequiredService<DiscordService>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
     }

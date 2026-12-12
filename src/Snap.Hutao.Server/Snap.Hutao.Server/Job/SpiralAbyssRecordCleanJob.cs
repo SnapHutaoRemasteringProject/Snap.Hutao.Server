@@ -13,7 +13,6 @@ public class SpiralAbyssRecordCleanJob : IJob
 {
     private static readonly TimeSpan LongestDaysAllowed = new(30, 0, 0, 0);
 
-    // private readonly DiscordService discordService;
     private readonly AppDbContext appDbContext;
     private readonly IRankService rankService;
     private readonly IMemoryCache memoryCache;
@@ -23,8 +22,6 @@ public class SpiralAbyssRecordCleanJob : IJob
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         rankService = serviceProvider.GetRequiredService<IRankService>();
-
-        // discordService = serviceProvider.GetRequiredService<DiscordService>();
     }
 
     /// <inheritdoc/>

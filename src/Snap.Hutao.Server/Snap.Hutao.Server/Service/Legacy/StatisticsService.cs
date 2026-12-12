@@ -5,7 +5,6 @@ using Snap.Hutao.Server.Core;
 using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity.SpiralAbyss;
 using Snap.Hutao.Server.Model.Legacy;
-using Snap.Hutao.Server.Service.Discord;
 using System.Runtime.InteropServices;
 
 namespace Snap.Hutao.Server.Service.Legacy;
@@ -35,7 +34,6 @@ public sealed class StatisticsService
     private readonly SpiralAbyssStatisticsService spiralAbyssStatisticsService;
     private readonly ILogger<StatisticsService> logger;
 
-    // private readonly DiscordService discordService;
     private readonly AppDbContext appDbContext;
     private readonly IMemoryCache memoryCache;
 
@@ -44,7 +42,6 @@ public sealed class StatisticsService
         spiralAbyssStatisticsService = serviceProvider.GetRequiredService<SpiralAbyssStatisticsService>();
         logger = serviceProvider.GetRequiredService<ILogger<StatisticsService>>();
 
-        // discordService = serviceProvider.GetRequiredService<DiscordService>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
     }

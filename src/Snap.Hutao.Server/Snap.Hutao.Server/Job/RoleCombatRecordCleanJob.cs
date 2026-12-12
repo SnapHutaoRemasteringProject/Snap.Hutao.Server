@@ -4,14 +4,12 @@
 using Quartz;
 using Sentry;
 using Snap.Hutao.Server.Model.Context;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.GachaLog.Statistics;
 
 namespace Snap.Hutao.Server.Job;
 
 public sealed class RoleCombatRecordCleanJob : IJob
 {
-    // private readonly DiscordService discordService;
     private readonly AppDbContext appDbContext;
     private readonly IMemoryCache memoryCache;
 
@@ -19,8 +17,6 @@ public sealed class RoleCombatRecordCleanJob : IJob
     {
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
-
-        // discordService = serviceProvider.GetRequiredService<DiscordService>();
     }
 
     /// <inheritdoc/>

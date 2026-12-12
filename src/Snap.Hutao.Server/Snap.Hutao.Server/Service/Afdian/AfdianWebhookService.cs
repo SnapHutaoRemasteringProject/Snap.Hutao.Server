@@ -5,7 +5,6 @@ using MailKit.Net.Smtp;
 using MimeKit;
 using Snap.Hutao.Server.Model.Afdian;
 using Snap.Hutao.Server.Option;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.Expire;
 using Snap.Hutao.Server.Service.Redeem;
 
@@ -14,7 +13,6 @@ namespace Snap.Hutao.Server.Service.Afdian;
 // Singleton
 public sealed class AfdianWebhookService
 {
-    private readonly DiscordService discordService;
     private readonly IMemoryCache memoryCache;
     private readonly AfdianOptions afdianOptions;
     private readonly Afdian2Options afdian2Options;
@@ -26,7 +24,6 @@ public sealed class AfdianWebhookService
 
     public AfdianWebhookService(IServiceProvider serviceProvider)
     {
-        discordService = serviceProvider.GetRequiredService<DiscordService>();
         memoryCache = serviceProvider.GetRequiredService<IMemoryCache>();
         afdianOptions = serviceProvider.GetRequiredService<AppOptions>().Afdian;
         afdian2Options = serviceProvider.GetRequiredService<AppOptions>().Afdian2;
@@ -48,8 +45,7 @@ public sealed class AfdianWebhookService
         // prevent multiple requests in 10 minutes
         memoryCache.Set(orderNumber, default(RequestToken), TimeSpan.FromMinutes(10));
 
-        AfdianOrderInformation info = await ProcessIncomingOrderCoreAsync(order).ConfigureAwait(false);
-        await discordService.ReportAfdianOrderAsync(info).ConfigureAwait(false);
+        await ProcessIncomingOrderCoreAsync(order).ConfigureAwait(false);
     }
 
     private async ValueTask<AfdianOrderInformation> ProcessIncomingOrderCoreAsync(Order order)

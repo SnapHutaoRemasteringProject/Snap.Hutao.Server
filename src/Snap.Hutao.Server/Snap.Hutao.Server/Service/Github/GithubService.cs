@@ -11,7 +11,6 @@ using Snap.Hutao.Server.Model.Github;
 using Snap.Hutao.Server.Model.Passport;
 using Snap.Hutao.Server.Option;
 using Snap.Hutao.Server.Service.Authorization;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.OAuth;
 using Snap.Hutao.Server.Service.WebPortal;
 using System.Data;
@@ -26,7 +25,6 @@ public class GithubService : IOAuthProvider
 
     private readonly GithubApiService githubApiService;
     private readonly PassportService passportService;
-    private readonly IServiceProvider serviceProvider;
     private readonly GithubOptions githubOptions;
     private readonly AppDbContext appDbContext;
     private readonly UserManager<HutaoUser> userManager;
@@ -35,7 +33,6 @@ public class GithubService : IOAuthProvider
     {
         githubApiService = serviceProvider.GetRequiredService<GithubApiService>();
         passportService = serviceProvider.GetRequiredService<PassportService>();
-        this.serviceProvider = serviceProvider;
         githubOptions = serviceProvider.GetRequiredService<AppOptions>().Github;
         appDbContext = serviceProvider.GetRequiredService<AppDbContext>();
         userManager = serviceProvider.GetRequiredService<UserManager<HutaoUser>>();
@@ -242,59 +239,6 @@ public class GithubService : IOAuthProvider
         string credentialVersion = PassportService.HashCredentialStamp(user.SecurityStamp ?? string.Empty);
         OAuthResult result = await BindAsync(user.Id, credentialVersion, githubUser, token, GetGithubBindings(githubUser.NodeId)).ConfigureAwait(false);
         return result.IsSuccess;
-    }
-
-    public async ValueTask ProcessWorkflowRunEventAsync(WorkflowRun workflowRun)
-    {
-        Artifacts? artifacts = await githubApiService.GetArtifactsAsync(workflowRun.ArtifactsUrl).ConfigureAwait(false);
-        Artifact? artifact = artifacts?.ArtifactList.FirstOrDefault();
-
-        if (artifact is null)
-        {
-            return;
-        }
-
-        GithubWebhookResult githubMessage = new()
-        {
-            Filename = artifact.Name,
-            MarkdownBody = $"""
-                ## Snap Hutao Alpha {artifact.Name[17..]}
-
-                [Details](<https://github.com/DGP-Studio/Snap.Hutao/actions/runs/{workflowRun.Id}>)
-                [Browser Download Here](<https://github.com/DGP-Studio/Snap.Hutao/actions/runs/{workflowRun.Id}/artifacts/{artifact.Id}>)
-
-                Author: [{workflowRun.HeadCommit.Author.Name}](<https://github.com/{workflowRun.HeadCommit.Author.Name}>)
-                Commit: [`{workflowRun.HeadCommit.Id[..7]}`](https://github.com/DGP-Studio/Snap.Hutao/commit/{workflowRun.HeadCommit.Id})
-                """,
-            Event = GithubWebhookEvent.WorkflowRun,
-        };
-
-        await serviceProvider.GetRequiredService<DiscordService>().ReportGithubWebhookAsync(githubMessage);
-    }
-
-    public async ValueTask ProcessReleaseEventAsync(Release release)
-    {
-        Asset? asset = release.Assets.FirstOrDefault();
-        if (asset is null)
-        {
-            return;
-        }
-
-        GithubWebhookResult githubMessage = new()
-        {
-            Filename = asset.Name,
-            MarkdownBody = $"""
-                ## Snap Hutao {release.Name} 已发布 / Snap Hutao Version {release.Name} is released
-
-                [Release Page]({release.HtmlUrl})
-                [Direct Download Link](<{asset.BrowserDownloadUrl}>)
-
-                {release.Body}
-                """,
-            Event = GithubWebhookEvent.Release,
-        };
-
-        await serviceProvider.GetRequiredService<DiscordService>().ReportGithubWebhookAsync(githubMessage);
     }
 
     private static OAuthBindIdentity CreateBinding(GithubUserResponse user, GithubAccessTokenResponse token)

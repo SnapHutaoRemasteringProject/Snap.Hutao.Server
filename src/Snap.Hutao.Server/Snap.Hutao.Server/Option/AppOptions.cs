@@ -31,8 +31,6 @@ public sealed class AppOptions
 
     public Afdian2Options Afdian2 { get; set; } = default!;
 
-    public DiscordOptions Discord { get; set; } = default!;
-
     public GenshinPizzaHelperOptions GenshinPizzaHelper { get; set; } = default!;
 
     public FufuOptions Fufu { get; set; } = default!;

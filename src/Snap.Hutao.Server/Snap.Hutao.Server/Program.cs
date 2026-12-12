@@ -1,9 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Disqord;
-using Disqord.Bot.Hosting;
-using Disqord.Gateway;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.OpenApi;
 using Quartz;
@@ -12,7 +9,6 @@ using Sentry;
 using Snap.Hutao.Server.Controller;
 using Snap.Hutao.Server.Controller.Filter;
 using Snap.Hutao.Server.Core;
-using Snap.Hutao.Server.Discord;
 using Snap.Hutao.Server.Job;
 using Snap.Hutao.Server.Model.Context;
 using Snap.Hutao.Server.Model.Entity.Passport;
@@ -24,7 +20,6 @@ using Snap.Hutao.Server.Service.Announcement;
 using Snap.Hutao.Server.Service.Authorization;
 using Snap.Hutao.Server.Service.ClientUserAgent;
 using Snap.Hutao.Server.Service.DesktopAuth;
-using Snap.Hutao.Server.Service.Discord;
 using Snap.Hutao.Server.Service.Expire;
 using Snap.Hutao.Server.Service.GachaLog;
 using Snap.Hutao.Server.Service.GachaLog.Statistics;
@@ -135,7 +130,6 @@ public static class Program
             .AddScoped<RedeemService>()
             .AddSingleton<AfdianWebhookService>()
             .AddSingleton<CdnExpireService>()
-            .AddSingleton<DiscordService>()
             .AddSingleton<GachaLogExpireService>()
             .AddSingleton<IAuthorizationMiddlewareResultHandler, ResponseAuthorizationMiddlewareResultHandler>()
             .AddSingleton<IRankService, RankService>()
@@ -276,14 +270,6 @@ public static class Program
                 jsonOptions.PropertyNameCaseInsensitive = true;
                 jsonOptions.WriteIndented = true;
             });
-
-        // Discord Bot
-        appBuilder.Host.ConfigureDiscordBot<HutaoServerBot>((hostContext, botContext) =>
-        {
-            botContext.OwnerIds = appOptions.Discord.OwnerIds.Select(id => (Snowflake)id);
-            botContext.Intents = GatewayIntents.LibraryRecommended | GatewayIntents.DirectMessages;
-            botContext.Token = appOptions.Discord.Token;
-        });
 
         WebApplication app = appBuilder.Build();
         MigrateDatabase(app);
