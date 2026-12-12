@@ -11,7 +11,7 @@ import { localPath, type Locale } from '@/i18n/routing';
 
 const resources = [
   ['docs', '/doc/index.html'],
-  ['site', 'https://hut.ao/'],
+  ['site', 'https://snaphutaorp.org/'],
   ['uigf', 'https://uigf.org/'],
   ['support', 'https://afdian.com/a/DismissedLight'],
 ] as const;
@@ -178,7 +178,7 @@ export function PortalFooter() {
   return (
     <footer className="site-footer">
       <div className="site-width footer-inner">
-        <span>© DGP Studio</span>
+        <span>© DGP Studio · SnapHutaoRemasteringProject</span>
         <nav aria-label={t('resources')}>
           {resources.map(([label, url]) => <a key={label} href={url}>{t(label)}</a>)}
         </nav>

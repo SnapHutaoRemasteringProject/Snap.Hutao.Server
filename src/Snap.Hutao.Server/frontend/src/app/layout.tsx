@@ -5,7 +5,7 @@ import { ToastProvider } from '@/components/toast-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: '胡桃云', template: '%s · 胡桃云' },
+  title: { default: '胡桃重制云', template: '%s · 胡桃重制云' },
   description: '使用胡桃通行证管理云端祈愿记录、兑换码和开发者许可。',
   icons: { icon: '/favicon.ico' },
 };

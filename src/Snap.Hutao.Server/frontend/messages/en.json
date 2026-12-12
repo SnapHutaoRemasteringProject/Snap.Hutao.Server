@@ -1,9 +1,9 @@
 {
   "common": {
-    "brand": "Hutao Cloud",
+    "brand": "Hutao Remastered Cloud",
     "siteDescription": "Manage your cloud wish history, redemption codes, and developer license with your Snap Hutao Passport.",
     "docs": "API docs",
-    "site": "Snap Hutao",
+    "site": "Snap Hutao Remastered",
     "uigf": "UIGF",
     "support": "Support us",
     "resources": "Resources",
@@ -37,7 +37,7 @@
     "signIn": "Already have a Passport? Sign in"
   },
   "login": {
-    "title": "Sign in to Hutao Cloud",
+    "title": "Sign in to Hutao Remastered Cloud",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -110,7 +110,7 @@
     "license": "Developer",
     "maintenance": "User-Agent rules",
     "signOut": "Sign out",
-    "overviewDetail": "Review your Hutao Cloud services or choose an action.",
+    "overviewDetail": "Review your Hutao Remastered Cloud services or choose an action.",
     "services": "Cloud services",
     "gachaCloud": "Cloud wish backups",
     "downloads": "Accelerated downloads",
@@ -205,7 +205,7 @@
     "permissionError": "Check the granted scope and whether the user's account has wish backup upload entitlement.",
     "recordError": "Check the upload payload, confirm that the user's backup contains the UID, or check the account's UID limit.",
     "retryError": "For 429 from the token endpoint, wait for Retry-After. Retry reads after a temporary outage. Restart authorization if the outcome of an exchange or refresh is uncertain.",
-    "revokeDetail": "Users can revoke access in Hutao Cloud under Profile → Authorized desktop applications. Disabling an app or revoking a grant blocks subsequent exchanges, refreshes, and resource requests.",
+    "revokeDetail": "Users can revoke access in Hutao Remastered Cloud under Profile → Authorized desktop applications. Disabling an app or revoking a grant blocks subsequent exchanges, refreshes, and resource requests.",
     "reference": "Protocol documentation and Windows sample"
   },
   "benefitGrants": {

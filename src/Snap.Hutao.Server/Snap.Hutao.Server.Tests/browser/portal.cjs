@@ -522,7 +522,7 @@ async function checkAccountLayout(browser, local) {
     await page.goto(local + '/account/');
     await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
 
-    const logo = page.getByRole('link', { name: 'Hutao Cloud', exact: true });
+    const logo = page.getByRole('link', { name: 'Hutao Remastered Cloud', exact: true });
     const sidebar = page.locator('.account-sidebar');
     const user = sidebar.locator('.account-nav-user');
     const workspace = page.locator('.account-workspace');
