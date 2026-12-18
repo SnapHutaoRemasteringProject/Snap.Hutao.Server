@@ -94,7 +94,7 @@ public sealed class GithubOAuthTests : IDisposable
         Assert.Equal(user.UserName, user.Email);
         Assert.True(user.EmailConfirmed);
         Assert.Null(user.PasswordHash);
-        Assert.True(user.GachaLogExpireAt > DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        Assert.True(user.GachaLogExpireAt > DateTimeOffset.UtcNow.AddYears(99).ToUnixTimeSeconds());
         Assert.Equal(user.GachaLogExpireAt, user.CdnExpireAt);
         Assert.Equal(user.Id, (await db.OAuthBindIdentities.SingleAsync()).UserId);
         Assert.Equal(user.UserName, (await db.RegistrationRecords.SingleAsync()).UserName);

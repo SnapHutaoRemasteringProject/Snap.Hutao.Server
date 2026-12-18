@@ -62,7 +62,7 @@ public sealed class PassportService
         TokenResponse tokenResponse = await CreateTokenResponseAsync(newUser, deviceInfo).ConfigureAwait(false);
         if (firstRegistration)
         {
-            return new(true, "注册成功，首次注册获赠 3 天胡桃云权限", ServerKeys.ServerPassportRegisterSucceedFirstTime, tokenResponse);
+            return new(true, "注册成功，首次注册获赠 100 年胡桃云权限", ServerKeys.ServerPassportRegisterSucceedFirstTime, tokenResponse);
         }
 
         return new(true, "注册成功", ServerKeys.ServerPassportRegisterSucceed, tokenResponse);
@@ -425,7 +425,7 @@ public sealed class PassportService
     private async Task RecordFirstRegistrationAsync(HutaoUser user, string userName)
     {
         await appDbContext.RegistrationRecords.AddAndSaveAsync(new() { UserName = userName }).ConfigureAwait(false);
-        long expiresAt = DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds();
+        long expiresAt = DateTimeOffset.UtcNow.AddDays(365.25 * 100).ToUnixTimeSeconds();
         user.CdnExpireAt = expiresAt;
         user.GachaLogExpireAt = expiresAt;
     }

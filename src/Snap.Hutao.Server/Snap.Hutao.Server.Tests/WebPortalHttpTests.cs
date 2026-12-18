@@ -1176,7 +1176,8 @@ public sealed class WebPortalHttpTests
         {
             var user = await environment.Context.Users.AsNoTracking().SingleAsync(user => user.UserName == address);
             Assert.True(user.EmailConfirmed);
-            Assert.True(user.GachaLogExpireAt > DateTimeOffset.UtcNow.AddDays(2).ToUnixTimeSeconds());
+            Assert.True(user.GachaLogExpireAt > DateTimeOffset.UtcNow.AddYears(99).ToUnixTimeSeconds());
+            Assert.Equal(user.GachaLogExpireAt, user.CdnExpireAt);
             Assert.Equal(1, await environment.Context.RegistrationRecords.CountAsync(record => record.UserName == address));
         }
 
